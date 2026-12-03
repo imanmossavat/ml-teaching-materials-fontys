@@ -41,6 +41,10 @@ stats/
 ```
 
 `Joint Distributions, Independence, and Marginalization.pdf` is an additional reference PDF in this folder.
+
+## Lecture notes: probability, random variables and sampling
+
+`lecture notes/Reasoning with chance.pdf` covers the Khan Academy part of the module in ten one-page notes: probability, random variables, the normal distribution and sampling distributions. Each note explains one idea, works two examples and ends with practice questions (answers at the back).
 ## Pedagogy
 
 The labs follow a **"predict before you compute"** style. The aim is to make the distinction between a true distribution and a sample estimate concrete, and to show that graphs of variables can be read as recipes of probability tables. Students should already be comfortable with basic Python, simple plots, and the idea of a proportion.
