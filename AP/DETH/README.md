@@ -14,5 +14,6 @@ the assessment. For the **midterm** you may use a calculator; no notes are allow
 | [slides/](slides/) | [Lecture slides](slides/deth-slides-2023-24.pdf) (2023–24 version). |
 | [notes/](notes/) | Short lecture notes (PDF). |
 | [notebooks/](notebooks/) | Jupyter notebooks. |
+| [homework/](homework/) | Homework with its code ([H5: Monte Carlo](homework/h5-monte-carlo.md)). |
 | [quiz/](quiz/) | Practice quiz and its final answers. |
 | [mdp-design/](mdp-design/) | The "design your own MDP" workshop: the reader and an optional coding standard for your environment. |
