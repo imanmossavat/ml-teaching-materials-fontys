@@ -10,6 +10,18 @@ data/mnist_64/mnist64_train.pt
 ./notebooks/data/*
 ./lerobot/*
 /AP/Stats/04_dependence_structures_counts_to_graphs/*
+# AP/Stats lecture notes: only the student PDFs are public
+/AP/Stats/lecture notes/*
+!/AP/Stats/lecture notes/*.pdf
+# AP/Stats: never publish exam sources, keys or check scripts
+/AP/Stats/**/*.tex
+/AP/Stats/**/checks/
+/AP/Stats/**/*answer-key*
+/AP/Stats/**/*master*key*
+/AP/Stats/**/exam-*
+/AP/Stats/**/*.xlsx
+/AP/Stats/**/*.rtf
+/AP/Stats/**/CLAUDE.md
 /slides and readers/stats/*
 
 /AP/DETH/*

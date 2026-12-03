@@ -42,6 +42,10 @@ stats/
 
 `Joint Distributions, Independence, and Marginalization.pdf` is an additional reference PDF in this folder.
 
+## Lecture notes (resit preparation)
+
+`lecture notes/Short notes on the Khan questions.pdf`: ten short, independent notes, one per topic of the Khan Academy questions (probability, random variables, the normal distribution, sampling distributions). Each note builds up one rule and works through the midterm and second-exam questions on that topic, with the typical mistakes. Notes 9 and 10 cover sample means, the CLT and differences of two samples.
+
 ## Pedagogy
 
 The labs follow a **"predict before you compute"** style. The aim is to make the distinction between a true distribution and a sample estimate concrete, and to show that graphs of variables can be read as recipes of probability tables. Students should already be comfortable with basic Python, simple plots, and the idea of a proportion.
