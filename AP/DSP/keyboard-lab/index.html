@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSP Lab: signal processing from a keyboard app</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+:root{--bg:#120b25;--card:#201440;--ink:#f7eefc;--a:#ff4f8b;--b:#22d3c5;--c:#ffc233;--mut:#b7a6d6;--line:#ffffff22}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 85% -10%,#4b1d7a55,transparent),var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:12px;max-width:940px;margin-inline:auto;line-height:1.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+h1{font-size:1.45rem;margin:.2em 0}
+h2{font-size:1.1rem;margin:0 0 4px;scroll-margin-top:150px}
+h3{font-size:.98rem;margin:14px 0 2px;color:var(--c)}
+h1 span,h2 span{color:var(--a)}
+.s{color:var(--mut);font-size:.9rem;margin:.3em 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
+.part{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--b);margin:22px 0 -4px}
+button{font:inherit;border:0;border-radius:12px;padding:8px 14px;background:var(--b);color:#10221f;cursor:pointer;font-weight:700}
+button.alt{background:#ffffff14;color:var(--ink);border:1px solid var(--line)}
+button.alt.on{background:var(--a);color:#fff;border-color:transparent}
+button.pink{background:var(--a);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+label{display:flex;gap:6px;align-items:center;font-size:.9rem}
+select{font:inherit;background:#ffffff14;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:5px 8px}
+select option{color:#000}
+input[type=range]{accent-color:var(--a)}
+canvas{width:100%;display:block;background:#0e0820;border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.tx{background:#ffffff0d;border-left:3px solid var(--c);padding:4px 12px;border-radius:6px;margin:8px 0;overflow-x:auto;font-size:.95rem}
+.tx .tl{margin:2px 0}
+.tx .pt{color:var(--ink);font-size:.88rem;margin:6px 0;line-height:1.45}
+.tx .katex-display{margin:.45em 0}
+.tx .katex{font-size:1.05em}
+.live{position:sticky;top:0;z-index:5;background:#120b25ee;backdrop-filter:blur(4px);padding:6px 0}
+.live .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.live canvas{height:74px;margin:0}
+.leg{font-size:.78rem;color:var(--mut)}
+.k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.try{border:1px dashed var(--b);border-radius:10px;padding:6px 12px;margin:10px 0;font-size:.88rem}
+.try b{color:var(--b)}
+.try ul{margin:4px 0 2px 18px;padding:0}
+.toc{columns:2;column-gap:20px;font-size:.9rem;margin:6px 0 0;padding-left:18px}
+.toc a{color:var(--c);text-decoration:none}
+.toc a:hover{text-decoration:underline}
+@media (max-width:640px){.toc{columns:1}}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em}
+</style>
+</head>
+<body>
+<h1>DSP <span>Lab</span>: signal processing from a keyboard app</h1>
+<p class="s">A hands-on introduction to digital signal processing, using the sound engine of the Persian keyboard apps as the example. Every plot is computed live by your browser, every formula is typeset, and every idea can be heard. Press any play button to start the audio engine.</p>
+
+<div class="live">
+  <div class="g"><canvas id="liveW"></canvas><canvas id="liveS"></canvas></div>
+  <div class="leg">Live view of whatever is playing now: <b>left</b> the waveform over a few milliseconds, <b>right</b> its spectrum (0–6 kHz, dB scale).</div>
+</div>
+
+<div class="card">
+  <h2>Roadmap</h2>
+  <p class="s">Assumed background: complex numbers, integrals and sums, and some exposure to linear systems. No DSP needed. The order is close to that of introductory texts such as McClellan, Schafer and Yoder's <i>DSP First</i>: sinusoids and spectra first, then sampling and aliasing, then the DFT, then filters, then applications. The sections build on each other, but each can be explored alone. The notes on convergence (section 1) and on poles and the bilinear transform (section 7b) go further than a first pass needs: skim them if you like. Look for the dashed <b style="color:var(--b)">Try this</b> boxes.</p>
+  <ol class="toc">
+    <li><a href="#s3">Pitch, harmonics and the Fourier series</a></li>
+    <li><a href="#s4">Additive synthesis and Gibbs</a></li>
+    <li><a href="#s1">Sampling and the Nyquist theorem</a></li>
+    <li><a href="#s2">Aliasing</a></li>
+    <li><a href="#s5">The DFT, leakage and windows</a></li>
+    <li><a href="#s6">Envelopes are windows</a></li>
+    <li><a href="#s7">Digital filters: FIR and IIR</a></li>
+    <li><a href="#s8">Chirps and the spectrogram</a></li>
+    <li><a href="#s9">Noise and power spectra</a></li>
+    <li><a href="#s10">Sample-accurate timing</a></li>
+  </ol>
+  <div class="tx" id="intro"></div>
+</div>
+
+<p class="part">Part I · Spectra and sampling</p>
+
+<div class="card" id="s3">
+  <h2>1 · Pitch and the <span>Fourier series</span></h2>
+  <p class="s">Pick a note. Its frequency is a number, and its waveform is a sum of sine waves at multiples of that frequency.</p>
+  <div class="row" id="notes"></div>
+  <div class="row">
+    <label><input type="checkbox" id="kor" checked> E is “koron” (half-flat)</label>
+    <label>Wave shape <select id="wt"><option value="sine">sine</option><option value="triangle">triangle</option><option value="square">square</option><option value="sawtooth">sawtooth</option></select></label>
+    <button id="p1">▶ Hold the note</button>
+    <button id="c1" class="alt">▶ D E F with plain E</button>
+    <button id="c2" class="alt">▶ D E F with koron E</button>
+  </div>
+  <div class="tx" id="m1"></div>
+  <canvas id="w1" style="height:150px"></canvas>
+  <div class="leg"><span class="k" style="background:#22d3c5"></span>wave rendered by the browser <span class="k" style="background:#ffc233"></span>dashed: the formula (sine only)</div>
+  <canvas id="s1c" style="height:140px"></canvas>
+  <div class="leg">Spectrum: one spike per harmonic. A sine has one, a triangle has odd harmonics that fall like 1/n², a square and a sawtooth fall like 1/n.</div>
+  <div class="tx" id="f1"></div>
+  <h3>Where these formulas come from</h3>
+  <div class="tx" id="fo1"></div>
+  <h3>Make your own series</h3>
+  <p class="s">Choose how fast the harmonics fade, \(1/n^p\), and see whether the sum is guaranteed to converge.</p>
+  <div class="row">
+    <label>Harmonics <select id="cs"><option value="1">all (1, 2, 3 …)</option><option value="2">odd only (1, 3, 5 …)</option></select></label>
+    <label>Fade power p <input type="range" id="cp" min="0" max="4" step="0.25" value="2"> <b id="cpv">2</b></label>
+    <label>Terms <input type="range" id="cn" min="1" max="40" value="12"> <b id="cnv">12</b></label>
+    <label><input type="checkbox" id="ca"> alternate signs</label>
+    <button id="p8" class="pink">▶ Play my series</button>
+  </div>
+  <canvas id="w8" style="height:140px"></canvas>
+  <div class="leg"><span class="k" style="background:#ff4f8b"></span>your sum of sines, scaled to fit</div>
+  <div class="tx" id="m8"></div>
+  <div class="try"><b>Try this</b><ul>
+    <li>Set \(p=2\), odd only, alternating signs. That is the triangle. Remove the alternation: the shape changes, the spectrum does not. Phase matters for shape, not (much) for sound.</li>
+    <li>Set \(p=1\), all harmonics, alternating. That is a sawtooth. Raise the terms to 40 and look at the overshoot at the jump.</li>
+    <li>Set \(p=0\). Every harmonic equally loud. Is there a limit as terms grow?</li></ul></div>
+</div>
+
+<div class="card" id="s4">
+  <h2>2 · <span>Additive synthesis</span> and the Gibbs phenomenon</h2>
+  <p class="s">Build a triangle, a square or a sawtooth from sine waves and watch the partial sums approach the target. The accuracy chart shows how fast each shape is reached as you add terms.</p>
+  <div class="row">
+    <label>Target <select id="hw"><option value="triangle">triangle</option><option value="square">square</option><option value="sawtooth">sawtooth</option></select></label>
+    <label>Sine waves added <input type="range" id="hn" min="1" max="30" value="3"> <b id="hnv">3</b></label>
+    <button id="p4" class="pink">▶ Play the sum of sines</button>
+    <button id="p4b" class="alt">▶ Play the target wave</button>
+  </div>
+  <canvas id="w4" style="height:150px"></canvas>
+  <div class="leg"><span class="k" style="background:#8e84a8"></span>the ideal target wave <span class="k" style="background:#ff4f8b"></span>your sum of sine waves</div>
+  <canvas id="b4" style="height:110px"></canvas>
+  <div class="leg">Height of each harmonic relative to the fundamental: \(1/n^2\) for the triangle (odd \(n\)), \(1/n\) for the square (odd \(n\)) and the sawtooth (all \(n\)). Pink ones are included in your sum.</div>
+  <canvas id="e4" style="height:190px"></canvas>
+  <div class="leg">Accuracy: RMS error of the sum, as a percentage of the wave's own RMS, against the number of sine waves (both axes logarithmic). <span class="k" style="background:#22d3c5"></span>triangle <span class="k" style="background:#ff4f8b"></span>square <span class="k" style="background:#ffc233"></span>sawtooth. The thick line is the shape you chose, the dot is your current number of terms.</div>
+  <div class="tx" id="m4"></div>
+  <div class="tx" id="g4"></div>
+</div>
+
+<div class="card" id="s1">
+  <h2>3 · <span>Sampling</span> and the Nyquist theorem</h2>
+  <p class="s">A computer cannot store a continuous wave. It stores its value at regular instants. Real audio uses 44,100 or 48,000 samples per second; here the rate is small so you can see every sample.</p>
+  <div class="row">
+    <label>Sampling rate \(f_s\) <input type="range" id="sa_fs" min="500" max="4000" step="100" value="1000"> <b id="sa_fsv">1000</b> Hz</label>
+    <label>Tone \(f\) <input type="range" id="sa_f" min="10" max="2000" step="10" value="130"> <b id="sa_fv">130</b> Hz</label>
+    <button id="sa_p">▶ Hear the tone</button>
+  </div>
+  <canvas id="sa_c" style="height:190px"></canvas>
+  <div class="leg"><span class="k" style="background:#22d3c5"></span>the continuous sine <span class="k" style="background:#ffc233"></span>its samples <span class="k" style="background:#ff4f8b"></span>dashed: rebuilt from the samples alone (sinc interpolation)</div>
+  <div class="tx" id="sa_m"></div>
+  <div class="tx" id="sa_s"></div>
+  <div class="try"><b>Try this</b><ul>
+    <li>With \(f_s=1000\), slide the tone up from 130 Hz. The pink dashed curve sits on the teal one, all the way up to 500 Hz.</li>
+    <li>Pass 500 Hz (half the sampling rate). What happens to the pink curve? That is the next section.</li></ul></div>
+</div>
+
+<div class="card" id="s2">
+  <h2>4 · <span>Aliasing</span>: when a fast wave pretends to be a slow one</h2>
+  <p class="s">Above half the sampling rate, the samples of a fast sine are exactly the samples of a slower one. Nothing in the numbers can tell them apart.</p>
+  <div class="row">
+    <label>Sampling rate \(f_s\) <input type="range" id="al_fs" min="500" max="4000" step="100" value="1000"> <b id="al_fsv">1000</b> Hz</label>
+    <label>Tone \(f\) <input type="range" id="al_f" min="0" max="6000" step="10" value="1300"> <b id="al_fv">1300</b> Hz</label>
+  </div>
+  <canvas id="al_c" style="height:190px"></canvas>
+  <div class="leg"><span class="k" style="background:#22d3c5"></span>the true sine <span class="k" style="background:#ffc233"></span>samples <span class="k" style="background:#ff4f8b"></span>dashed: the slower sine that fits the same samples</div>
+  <canvas id="al_fold" style="height:150px"></canvas>
+  <div class="leg">Folding diagram: the frequency you get back (vertical) against the true frequency (horizontal). The yellow dot is the current tone. It zig-zags between 0 and \(f_s/2\).</div>
+  <div class="tx" id="al_m"></div>
+  <div class="row"><button id="al_p1">▶ The true tone</button><button id="al_p2" class="alt">▶ The alias (what a sampled system would give)</button></div>
+
+  <h3>Hear it: a frequency sweep, sampled with and without enough rate</h3>
+  <p class="s">Both sweeps rise from 0 to 12 kHz over 3 seconds. The first is sampled at 24 kHz, so it is honest. The second is sampled at only 8 kHz, with no anti-alias filter first. Listen to what it does after 4 kHz, then look at the spectrograms (time across, frequency up, colour is level).</p>
+  <div class="row"><button id="al_sw1">▶ Sweep sampled at 24 kHz</button><button id="al_sw2" class="pink">▶ Sweep sampled at 8 kHz</button></div>
+  <canvas id="al_g1" style="height:170px"></canvas>
+  <div class="leg">Sampled at 24 kHz: a straight line up to 12 kHz.</div>
+  <canvas id="al_g2" style="height:150px"></canvas>
+  <div class="leg">Sampled at 8 kHz: the line reaches 4 kHz (Nyquist), bounces off, comes back down to 0, then goes up again. This is the folding diagram drawn in time.</div>
+
+  <h3>Aliasing inside a synthesizer: naive versus band-limited sawtooth</h3>
+  <p class="s">Computing a sawtooth with one line of code, \(x[n]=2\,\mathrm{frac}(f n/f_s)-1\), gives harmonics all the way up, including beyond Nyquist, which fold back as unrelated tones. The browser's own oscillator builds the wave from only the harmonics below Nyquist.</p>
+  <div class="row">
+    <label>Sawtooth pitch <input type="range" id="al_sf" min="200" max="5000" step="50" value="1500"> <b id="al_sfv">1500</b> Hz</label>
+    <button id="al_pn" class="pink">▶ Naive sawtooth</button>
+    <button id="al_pb">▶ Band-limited sawtooth</button>
+  </div>
+  <canvas id="al_ss" style="height:170px"></canvas>
+  <div class="leg"><span class="k" style="background:#ff4f8b"></span>naive: extra lines between the harmonics are aliases <span class="k" style="background:#8e84a8"></span>band-limited (the browser's oscillator). Plot and sound both at 22,050 Hz sampling, so Nyquist is 11,025 Hz and you hear what you see.</div>
+  <div class="tx" id="al_sm"></div>
+  <div class="try"><b>Try this</b><ul>
+    <li>Set \(f_s=1000\) and drag the tone to \(f=2300\) Hz. Predict the alias before reading it off the formula.</li>
+    <li>In the sawtooth demo, set 4000 Hz. Play the naive one: you hear a metallic, inharmonic tone. Why does the band-limited one sound clean?</li>
+    <li>Real converters put an analog low-pass filter before sampling (the anti-alias filter) or sample much faster and filter digitally (oversampling).</li></ul></div>
+</div>
+
+<div class="card" id="s5">
+  <h2>5 · The <span>DFT</span>, spectral <span>leakage</span> and windows</h2>
+  <p class="s">The spectrum plots in this page are computed with the FFT, a fast algorithm for the DFT. It looks at a finite block of samples. That cuts the wave abruptly, and the cut itself smears the spectrum.</p>
+  <div class="tx" id="lk_def"></div>
+  <div class="row">
+    <label>Block length \(N\) <select id="lk_N"><option>256</option><option selected>512</option><option>1024</option></select></label>
+    <label>Window <select id="lk_w"><option value="rect">rectangular (none)</option><option value="hann" selected>Hann</option><option value="hamming">Hamming</option><option value="blackman">Blackman</option></select></label>
+    <label>Zero-padding <select id="lk_pad"><option value="1">×1</option><option value="4">×4</option><option value="8" selected>×8</option></select></label>
+  </div>
+  <div class="row">
+    <label>Tone frequency, in bins <input type="range" id="lk_b" min="20" max="21" step="0.05" value="20.5"> <b id="lk_bv">20.50</b></label>
+    <label><input type="checkbox" id="lk_two"> add a weak second tone (−50 dB, 9.5 bins higher)</label>
+    <button id="lk_p" class="alt">▶ Hear the tone</button>
+  </div>
+  <canvas id="lk_t" style="height:170px"></canvas>
+  <div class="leg"><span class="k" style="background:#8e84a8"></span>the sampled tone, repeated twice <span class="k" style="background:#ffc233"></span>the window <span class="k" style="background:#ff4f8b"></span>tone × window. The DFT treats the block as one period of an endless repeating signal. If a whole number of cycles does not fit, the repeat has a jump at the seam.</div>
+  <canvas id="lk_s" style="height:200px"></canvas>
+  <div class="leg"><span class="k" style="background:#8e84a8"></span>rectangular window (no window) <span class="k" style="background:#ff4f8b"></span>the window you chose. Sampling rate here is 8,000 Hz. Horizontal axis is frequency, zoomed on the tone.</div>
+  <div class="tx" id="lk_m"></div>
+  <div class="tx" id="lk_tbl"></div>
+  <div class="try"><b>Try this</b><ul>
+    <li>Set the tone to <b>21.00</b> bins, rectangular window, zero-padding ×1: a perfect, single line. The block holds a whole number of cycles, so there is no seam.</li>
+    <li>Move to <b>20.50</b>, still rectangular: the worst case. Energy leaks far from the tone, and the peak reads about 4 dB low (scalloping loss).</li>
+    <li>Switch to Hann. The leakage collapses, but the peak is wider. This is the trade-off: sidelobe level against main-lobe width.</li>
+    <li>Tick the weak second tone. With a rectangular window it hides in the leakage of the strong one. With Hann or Blackman it appears.</li>
+    <li>Change zero-padding ×1 to ×8. The curve gets smoother, but the width of the peak does not change. Padding interpolates, it does not add resolution. Resolution comes from a longer block.</li></ul></div>
+</div>
+
+<p class="part">Part II · Shaping signals: windows and filters</p>
+
+<div class="card" id="s6">
+  <h2>6 · The <span>envelope</span> is a window</h2>
+  <p class="s">A steady wave would sound like an organ or a test tone, not a struck note, so each note is multiplied by a volume curve: a quick rise, then a smooth fade. Multiplying in time is convolving in frequency, so the envelope smears the spectrum, exactly like a window.</p>
+  <div class="row">
+    <label>Attack <input type="range" id="at" min="1" max="100" value="10"> <b id="atv">10</b> ms</label>
+    <label>Fade length <input type="range" id="de" min="200" max="2000" value="1200" step="50"> <b id="dev">1200</b> ms</label>
+    <button id="p2">▶ Play</button>
+  </div>
+  <canvas id="w2" style="height:150px"></canvas>
+  <div class="leg"><span class="k" style="background:#22d3c5"></span>the note's waveform <span class="k" style="background:#ffc233"></span>the envelope curve g(t)</div>
+  <canvas id="e2s" style="height:140px"></canvas>
+  <div class="leg"><span class="k" style="background:#8e84a8"></span>spectrum of a steady note <span class="k" style="background:#22d3c5"></span>spectrum of the enveloped note (first 186 ms)</div>
+  <div class="tx" id="m2"></div>
+  <div class="try"><b>Try this</b><ul>
+    <li>Attack 1 ms: you hear a click, and the spectrum grows wide skirts around each harmonic. Attack 100 ms: soft start, narrow lines. A fast change in time means a wide spread in frequency.</li></ul></div>
+</div>
+
+<div class="card" id="s7">
+  <h2>7 · <span>Filtering</span>: FIR and IIR</h2>
+  <p class="s">A filter is a linear, time-invariant system: its output is the input convolved with its impulse response, and in the frequency domain the spectrum is multiplied by the frequency response. The apps use one filter on every note. Here is exactly what it computes.</p>
+  <div class="tx" id="fi_def"></div>
+
+  <h3>7a · No feedback: a linear-phase low-pass (FIR) by the windowed-sinc method</h3>
+  <p class="s">The simplest filter is a weighted sum of the last M inputs: a finite impulse response, no feedback. To design a low-pass, take the ideal brick-wall filter (an infinite sinc), cut it to \(M\) taps, and window it to tame the cut. The same window trade-off as in leakage (section 5) appears again.</p>
+  <div class="row">
+    <label>Taps \(M\) <input type="range" id="fr_M" min="11" max="301" step="2" value="51"> <b id="fr_Mv">51</b></label>
+    <label>Cutoff <input type="range" id="fr_fc" min="200" max="8000" step="100" value="2000"> <b id="fr_fcv">2000</b> Hz</label>
+    <label>Window <select id="fr_w"><option value="rect">rectangular</option><option value="hann">Hann</option><option value="hamming" selected>Hamming</option><option value="blackman">Blackman</option></select></label>
+  </div>
+  <div class="row"><button id="fr_p1" class="alt">▶ Sawtooth, unfiltered</button><button id="fr_p2" class="pink">▶ Sawtooth through this FIR</button></div>
+  <canvas id="fr_h" style="height:130px"></canvas>
+  <div class="leg">Impulse response \(h[n]\): the filter's coefficients. It is symmetric, which gives exactly linear phase (a pure delay of \((M-1)/2\) samples).</div>
+  <canvas id="fr_H" style="height:170px"></canvas>
+  <div class="leg">Magnitude response in dB, 0 to 11,025 Hz.</div>
+  <div class="tx" id="fr_m"></div>
+  <h3>7b · Feedback: the biquad low-pass (IIR) used by the browser</h3>
+  <p class="s">Now let the output feed back into the filter. Two past outputs and three inputs are enough to make a sharp, resonant low-pass for very little arithmetic. This is the filter the browser applies to every note.</p>
+  <div class="row">
+    <label>Cutoff <input type="range" id="fc" min="200" max="9000" value="900" step="50"> <b id="fcv">900</b> Hz</label>
+    <label>Resonance <input type="range" id="fq" min="0" max="12" value="1" step="0.5"> <b id="fqv">1</b> dB</label>
+    <button id="p3">▶ Through the browser's filter</button>
+    <button id="p3b" class="alt">▶ Through my own code (below)</button>
+  </div>
+  <div class="row">
+    <button class="alt" id="q1">bass: 600 Hz</button><button class="alt" id="q2">pad: 1200 Hz</button><button class="alt" id="q3">default: 2500 Hz</button><button class="alt" id="q4">melody: 3000 Hz</button><button class="alt" id="q5">near Nyquist: 8000 Hz</button>
+  </div>
+  <div class="tx" id="fi_m"></div>
+  <canvas id="r3" style="height:170px"></canvas>
+  <div class="leg"><span class="k" style="background:#22d3c5"></span>digital response from the coefficients <span class="k" style="background:#ffc233"></span>dashed: the analog prototype it imitates. Yellow dots mark this note's harmonics. Filter runs at 22,050 Hz sampling.</div>
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1 1 260px"><canvas id="pz3" style="height:250px"></canvas><div class="leg">Pole–zero plot in the z-plane. × poles, ○ zeros (a double zero at −1). Stable when every pole is inside the unit circle.</div></div>
+    <div style="flex:1 1 330px"><div class="tx" id="fi_c"></div></div>
+  </div>
+  <canvas id="sp3" style="height:140px"></canvas>
+  <div class="leg"><span class="k" style="background:#8e84a8"></span>spectrum before the filter <span class="k" style="background:#22d3c5"></span>after (rendered by the browser's filter)</div>
+  <div class="tx" id="fi_chk"></div>
+
+  <div class="try"><b>Try this</b><ul>
+    <li>FIR: with Hamming, double the taps. The transition from pass to stop band gets about twice as narrow. Then switch the window to rectangular: sharper transition, but ripples and much weaker stop-band attenuation (the Gibbs effect again).</li>
+    <li>Biquad: set the cutoff to 8000 Hz. The digital curve (teal) departs from the analog prototype (yellow dashed) near Nyquist. This is the frequency warping of the bilinear transform.</li>
+    <li>Raise the resonance to 12 dB. The poles move toward the unit circle. What happens to the peak at the cutoff? What would happen if a pole reached the circle?</li>
+    <li>Check the “my own code” line: the filter written from the difference equation reproduces the browser's output to within floating-point rounding.</li></ul></div>
+</div>
+
+<p class="part">Part III · Case studies from the drum machine</p>
+
+<div class="card" id="s8">
+  <h2>8 · The <span>dom</span> drum: a chirp, and the <span>spectrogram</span></h2>
+  <p class="s">The low drum hit is a sine wave whose pitch falls from about 190 Hz to 58 Hz while it fades. Its frequency changes with time, so one spectrum is not enough. The spectrogram cuts the signal into short windowed blocks and takes an FFT of each.</p>
+  <div class="row">
+    <label>Start pitch <input type="range" id="d0" min="80" max="400" value="190"> <b id="d0v">190</b> Hz</label>
+    <label>End pitch <input type="range" id="d1" min="30" max="120" value="58"> <b id="d1v">58</b> Hz</label>
+  </div>
+  <div class="row">
+    <label>Drop time <input type="range" id="ds" min="20" max="300" value="120"> <b id="dsv">120</b> ms</label>
+    <label>Fade time <input type="range" id="dd" min="100" max="600" value="320"> <b id="ddv">320</b> ms</label>
+    <button id="p5" class="pink">▶ Play dom</button>
+  </div>
+  <canvas id="w5" style="height:150px"></canvas>
+  <div class="leg"><span class="k" style="background:#22d3c5"></span>wave rendered by the browser <span class="k" style="background:#ffc233"></span>dashed: the formula</div>
+  <div class="tx" id="m5"></div>
+  <div class="row"><label>Spectrogram window \(N\) <select id="sgN"><option>128</option><option selected>256</option><option>512</option><option>1024</option></select> samples at 8,000 Hz</label></div>
+  <canvas id="sg5" style="height:210px"></canvas>
+  <div class="leg">Time across, frequency up (0–400 Hz). The bright ridge is the falling pitch.</div>
+  <div class="tx" id="sgm"></div>
+  <div class="try"><b>Try this</b><ul>
+    <li>Window 128: the ridge follows the pitch fall closely in time but is a thick blur in frequency. Window 1024: a thin line in frequency, but smeared in time, so the sweep looks flatter. You cannot have both.</li>
+    <li>Make the drop time very short (20 ms). Which window resolves it?</li></ul></div>
+</div>
+
+<div class="card" id="s9">
+  <h2>9 · <span>Tak</span> and <span>Ka</span>: filtered noise and power spectra</h2>
+  <p class="s">Noise has no sines to count, so we describe it by how its power is spread across frequency: the power spectral density. A filter reshapes that distribution, and a quick fade turns it into a click.</p>
+  <div class="row">
+    <label>Tak centre <input type="range" id="tf" min="500" max="8000" value="2800" step="100"> <b id="tfv">2800</b> Hz</label>
+    <label>Sharpness (Q) <input type="range" id="tq" min="0.3" max="8" value="1" step="0.1"> <b id="tqv">1</b></label>
+    <label>Ka cutoff <input type="range" id="kf" min="2000" max="9000" value="5500" step="100"> <b id="kfv">5500</b> Hz</label>
+  </div>
+  <div class="row"><button id="p6" class="pink">▶ Tak</button><button id="p6b" class="pink">▶ Ka</button><button id="p6c" class="alt">▶ Tak Ka Tak Ka</button></div>
+  <canvas id="w6" style="height:120px"></canvas>
+  <div class="leg"><span class="k" style="background:#8e84a8"></span>raw noise <span class="k" style="background:#22d3c5"></span>after the band-pass filter (30 ms)</div>
+  <canvas id="t6" style="height:110px"></canvas>
+  <div class="leg">The finished Tak over 150 ms.</div>
+  <canvas id="k6" style="height:90px"></canvas>
+  <div class="leg">The finished Ka over 100 ms.</div>
+  <canvas id="sp6" style="height:150px"></canvas>
+  <div class="leg"><span class="k" style="background:#8e84a8"></span>noise (flat) <span class="k" style="background:#22d3c5"></span>Tak band <span class="k" style="background:#ffc233"></span>Ka band. Each curve is an average of 12 windowed FFTs (Welch's method), which makes the noisy estimate steadier.</div>
+  <div class="tx" id="m6"></div>
+</div>
+
+<div class="card" id="s10">
+  <h2>10 · <span>Sample-accurate</span> timing</h2>
+  <p class="s">Samples arrive at a fixed rate, so time can be counted in samples. The beat is a list of steps. A JavaScript timer is sloppy by many milliseconds, so it only schedules hits ahead of time on the audio clock, which counts samples.</p>
+  <div class="row">
+    <label>Beat <select id="gs"><option value="r68">Bandari-style 6/8</option><option value="p44">Pop dance 4/4</option></select></label>
+    <label>Speed <input type="range" id="gb" min="60" max="150" value="100"> <b id="gbv">100</b></label>
+    <button id="p7" class="pink">▶ Start beat</button>
+  </div>
+  <canvas id="g7" style="height:120px"></canvas>
+  <div class="tx" id="m7"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const COL={a:'#ff4f8b',b:'#22d3c5',c:'#ffc233',grey:'#8e84a8',grid:'#ffffff22',txt:'#b7a6d6'};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function tx(s,d){try{if(window.katex)return katex.renderToString(s,{displayMode:d!==false,throwOnError:false,strict:false})}catch(e){}return '<code>'+esc(s)+'</code>'}
+const rich=s=>s.split('$').map((p,i)=>i%2?tx(p,false):esc(p)).join('');
+function setTex(id,lines){$(id).innerHTML=lines.map(l=>l[0]==='§'?'<div class="pt">'+rich(l.slice(1))+'</div>':'<div class="tl">'+tx(l)+'</div>').join('')}
+function renderInline(){
+  const wk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|OPTION|TEXTAREA)$/.test(p.nodeName)||p.closest('.tx,.katex'))return NodeFilter.FILTER_REJECT;return n.nodeValue.indexOf('\\(')>=0?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  const list=[];while(wk.nextNode())list.push(wk.currentNode);
+  list.forEach(n=>{const sp=document.createElement('span');sp.innerHTML=esc(n.nodeValue).replace(/\\\((.+?)\\\)/g,(m,a)=>tx(a.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'),false));n.replaceWith(...sp.childNodes)})}
+let ctx,master,an,tbuf,fbuf;
+function init(){if(ctx){ctx.resume();return}
+  ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.6;
+  an=ctx.createAnalyser();an.fftSize=2048;tbuf=new Float32Array(an.fftSize);fbuf=new Float32Array(an.frequencyBinCount);
+  master.connect(an);an.connect(ctx.destination)}
+/* ---------- drawing helpers ---------- */
+function prep(id){const c=typeof id==='string'?$(id):id;const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(10,Math.round(r.width)),h=Math.round(r.height);
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+const L=40,B=16;
+function drawWave(id,series,t0,t1,o={}){
+  const {g,w,h}=prep(id),ym=o.ymax||1,pw=w-L-6,ph=h-B-4,y0=4+ph/2;
+  g.strokeStyle=COL.grid;g.fillStyle=COL.txt;g.font='10px system-ui';g.lineWidth=1;
+  g.beginPath();g.moveTo(L,y0);g.lineTo(L+pw,y0);g.stroke();
+  for(let i=0;i<=4;i++){const x=L+pw*i/4;g.beginPath();g.moveTo(x,4);g.lineTo(x,4+ph);g.stroke();const tt=(t0+(t1-t0)*i/4)*1000;g.fillText(tt.toFixed(tt<10?1:0)+' ms',Math.min(x-12,w-40),h-3)}
+  g.fillText('+'+ym,4,12);g.fillText('0',26,y0+3);g.fillText('−'+ym,4,ph);
+  if(o.extra)o.extra(g,{L,pw,ph,y0,t0,t1,ym});
+  series.forEach(s=>{g.strokeStyle=s.color;g.lineWidth=s.lw||1.4;if(s.dash)g.setLineDash(s.dash);const d=s.d,sr=s.sr,i0=t0*sr,i1=t1*sr,spp=(i1-i0)/pw;g.beginPath();
+    if(spp<1.2){for(let px=0;px<=pw;px++){const idx=i0+px*spp,k=Math.floor(idx),fr=idx-k,v=(d[k]||0)*(1-fr)+(d[k+1]||0)*fr,y=y0-(v/ym)*ph/2;px?g.lineTo(L+px,y):g.moveTo(L+px,y)}}
+    else{for(let px=0;px<pw;px++){let mn=1e9,mx=-1e9;const a=Math.floor(i0+px*spp),b=Math.min(d.length-1,Math.floor(i0+(px+1)*spp));for(let k=a;k<=b;k++){const v=d[k]||0;if(v<mn)mn=v;if(v>mx)mx=v}g.moveTo(L+px+.5,y0-(mx/ym)*ph/2);g.lineTo(L+px+.5,y0-(mn/ym)*ph/2)}}
+    g.stroke();g.setLineDash([])});
+  if(o.theory){g.strokeStyle=o.tcolor||COL.c;g.lineWidth=o.tlw||1.3;g.setLineDash([4,3]);g.beginPath();for(let px=0;px<=pw;px++){const t=t0+(t1-t0)*px/pw,y=y0-(o.theory(t)/ym)*ph/2;px?g.lineTo(L+px,y):g.moveTo(L+px,y)}g.stroke();g.setLineDash([])}
+}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const a=i+k,b=a+len/2,tr=re[b]*cr-im[b]*ci,ti=re[b]*ci+im[b]*cr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;const nc=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nc}}}}
+function spectrum(d,sr,N=4096,start=0,avg=1){const mag=new Float64Array(N/2);
+  for(let a=0;a<avg;a++){const re=new Float64Array(N),im=new Float64Array(N),off=start+a*(N/2);for(let i=0;i<N;i++)re[i]=(d[off+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/(N-1)));fft(re,im);for(let k=0;k<N/2;k++)mag[k]+=re[k]*re[k]+im[k]*im[k]}
+  for(let k=0;k<N/2;k++)mag[k]=Math.sqrt(mag[k]/avg)*4/N;return{mag,sr,N}}
+function drawSpec(id,specs,fmax,o={}){
+  const {g,w,h}=prep(id),pw=w-L-6,ph=h-B-4,lo=o.lo||-90,f0=o.f0||0;
+  g.strokeStyle=COL.grid;g.fillStyle=COL.txt;g.font='10px system-ui';g.lineWidth=1;
+  for(let db=0;db>=lo;db-=(o.dbStep||30)){const y=4+ph*(db/lo);g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.fillText(db+' dB',2,y+3)}
+  for(let i=0;i<=5;i++){const f=f0+(fmax-f0)*i/5,x=L+pw*i/5;g.beginPath();g.moveTo(x,4);g.lineTo(x,4+ph);g.stroke();g.fillText(f>=1000?(f/1000).toFixed(1)+'k':Math.round(f),Math.min(x-8,w-30),h-3)}
+  specs.forEach(s=>{const binHz=s.sr/s.N,nb=s.mag.length;g.fillStyle=s.color+'55';g.strokeStyle=s.color;g.lineWidth=s.lw||1.2;g.beginPath();g.moveTo(L,4+ph);
+    for(let px=0;px<=pw;px++){const fa=f0+(fmax-f0)*px/pw,fb=f0+(fmax-f0)*(px+1)/pw;let b0=Math.floor(fa/binHz),b1=Math.max(b0,Math.floor(fb/binHz)),m=0;for(let b=Math.max(0,b0);b<=Math.min(b1,nb-1);b++)if(s.mag[b]>m)m=s.mag[b];
+      const db=Math.max(lo,Math.min(0,20*Math.log10(m+1e-9))),y=4+ph*(db/lo);g.lineTo(L+px,y)}
+    g.lineTo(L+pw,4+ph);g.closePath();if(!s.nofill)g.fill();g.stroke()});
+  if(o.marks)o.marks.forEach(f=>{if(f<f0||f>fmax)return;const x=L+pw*(f-f0)/(fmax-f0);g.strokeStyle=COL.c;g.setLineDash([3,3]);g.beginPath();g.moveTo(x,4);g.lineTo(x,4+ph);g.stroke();g.setLineDash([])});
+}
+function drawCurve(id,fn,x0,x1,y0,y1,o={}){
+  const {g,w,h}=prep(id),pw=w-L-6,ph=h-B-4,lg=!!o.log;
+  const X=v=>L+pw*(lg?Math.log(v/x0)/Math.log(x1/x0):(v-x0)/(x1-x0)),Y=v=>4+ph*(1-(v-y0)/(y1-y0));
+  g.strokeStyle=COL.grid;g.fillStyle=COL.txt;g.font='10px system-ui';g.lineWidth=1;
+  (o.yticks||[]).forEach(v=>{g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.fillText(v+(o.yunit||''),2,Y(v)+3)});
+  (o.xticks||[]).forEach(v=>{g.beginPath();g.moveTo(X(v),4);g.lineTo(X(v),4+ph);g.stroke();g.fillText(o.xfmt?o.xfmt(v):v,Math.min(X(v)-8,w-34),h-3)});
+  (o.also||[]).forEach(a=>{g.strokeStyle=a.color;g.lineWidth=1.6;g.setLineDash(a.dash||[]);g.beginPath();for(let px=0;px<=pw;px++){const v=lg?x0*Math.pow(x1/x0,px/pw):x0+(x1-x0)*px/pw,y=Math.max(4,Math.min(4+ph,Y(a.fn(v))));px?g.lineTo(L+px,y):g.moveTo(L+px,y)}g.stroke();g.setLineDash([])});
+  (o.marks||[]).forEach(f=>{if(f<x0||f>x1)return;g.strokeStyle=COL.c;g.setLineDash([3,3]);g.beginPath();g.moveTo(X(f),4);g.lineTo(X(f),4+ph);g.stroke();g.setLineDash([]);const v=fn(f);g.fillStyle=COL.c;g.beginPath();g.arc(X(f),Math.max(4,Math.min(4+ph,Y(v))),3.5,0,7);g.fill()});
+  g.strokeStyle=o.color||COL.b;g.lineWidth=2;g.beginPath();for(let px=0;px<=pw;px++){const v=lg?x0*Math.pow(x1/x0,px/pw):x0+(x1-x0)*px/pw,y=Math.max(4,Math.min(4+ph,Y(fn(v))));px?g.lineTo(L+px,y):g.moveTo(L+px,y)}g.stroke();
+  if(o.dot){g.fillStyle=COL.c;g.beginPath();g.arc(X(o.dot[0]),Y(o.dot[1]),5,0,7);g.fill()}
+}
+function drawStems(id,arr,ym,o={}){const {g,w,h}=prep(id),pw=w-L-6,ph=h-B-4,y0=4+ph/2,n=arr.length;
+  g.strokeStyle=COL.grid;g.fillStyle=COL.txt;g.font='10px system-ui';g.lineWidth=1;g.beginPath();g.moveTo(L,y0);g.lineTo(L+pw,y0);g.stroke();
+  g.fillText('+'+ym.toFixed(2),2,12);g.fillText('−'+ym.toFixed(2),2,ph);g.fillText('n = 0',L,h-3);g.fillText('n = '+(n-1),L+pw-40,h-3);
+  g.strokeStyle=o.color||COL.b;g.fillStyle=o.color||COL.b;const dense=n>120;g.lineWidth=dense?1:1.4;
+  for(let i=0;i<n;i++){const x=L+(i+.5)*pw/n,y=y0-(arr[i]/ym)*ph/2;g.beginPath();g.moveTo(x,y0);g.lineTo(x,y);g.stroke();if(!dense){g.beginPath();g.arc(x,y,2.5,0,7);g.fill()}}}
+/* spectrogram */
+const LUT=(()=>{const st=[[0,[11,6,32]],[.3,[59,26,115]],[.55,[193,53,132]],[.8,[255,154,60]],[1,[255,243,176]]],l=[];for(let i=0;i<256;i++){const t=i/255;let k=0;while(k<st.length-2&&t>st[k+1][0])k++;const a=st[k],b=st[k+1],u=(t-a[0])/(b[0]-a[0]);l.push(a[1].map((v,j)=>Math.round(v+(b[1][j]-v)*u)))}return l})();
+function drawSpectrogram(id,d,sr,N,fmax,o={}){
+  const {g,w,h}=prep(id),pw=w-L-6,ph=h-B-4,hop=Math.max(1,Math.round(o.hop||N/8)),cols=Math.max(2,Math.floor(d.length/hop)),rows=Math.max(2,Math.floor(fmax/(sr/N))),lo=-90;
+  const off=document.createElement('canvas');off.width=cols;off.height=rows;const og=off.getContext('2d'),im=og.createImageData(cols,rows);
+  const win=new Float64Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
+  for(let c=0;c<cols;c++){const re=new Float64Array(N),imm=new Float64Array(N),start=c*hop-N/2;for(let i=0;i<N;i++){const k=start+i;re[i]=(k>=0&&k<d.length?d[k]:0)*win[i]}fft(re,imm);
+    for(let r=0;r<rows;r++){const m=Math.hypot(re[r],imm[r])*4/N,db=20*Math.log10(m+1e-9),t=Math.max(0,Math.min(1,(db-lo)/-lo)),col=LUT[Math.round(t*255)],p=((rows-1-r)*cols+c)*4;im.data[p]=col[0];im.data[p+1]=col[1];im.data[p+2]=col[2];im.data[p+3]=255}}
+  og.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(off,L,4,pw,ph);
+  g.fillStyle=COL.txt;g.font='10px system-ui';g.strokeStyle=COL.grid;
+  for(let i=0;i<=4;i++){const f=fmax*(1-i/4),y=4+ph*i/4;g.fillText(f>=1000?(f/1000).toFixed(1)+'k':Math.round(f)+' Hz',2,y+(i===0?10:3))}
+  const T=d.length/sr;for(let i=0;i<=4;i++){const x=L+pw*i/4,tt=T*i/4;g.fillText((T<1?(tt*1000).toFixed(0)+' ms':tt.toFixed(1)+' s'),Math.min(x-8,w-40),h-3)}
+}
+/* ---------- the same sound recipes the apps use ---------- */
+function nbuf(c,dur){const n=Math.ceil(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let s=12345;for(let i=0;i<n;i++){s=(s*1664525+1013904223)>>>0;d[i]=s/2147483648-1}return b}
+function vTone(c,out,t,o){const os=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter(),a=o.a||.01;
+  os.type=o.type||'triangle';os.frequency.value=o.f;fl.type='lowpass';fl.frequency.value=o.lp||20000;fl.Q.value=o.q==null?1:o.q;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.vol||.5,t+a);g.gain.exponentialRampToValueAtTime(.001,t+o.dur);
+  os.connect(fl);fl.connect(g);g.connect(out);os.start(t);os.stop(t+o.dur+.05)}
+function vOsc(c,out,t,f,type,dur){const o=c.createOscillator();o.type=type;o.frequency.value=f;o.connect(out);o.start(t);o.stop(t+dur)}
+const DOM0={f0:190,f1:58,sw:.12,dec:.32,vol:.95};
+function vDom(c,out,t,p=DOM0){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(p.f0,t);o.frequency.exponentialRampToValueAtTime(p.f1,t+p.sw);g.gain.setValueAtTime(p.vol,t);g.gain.exponentialRampToValueAtTime(.001,t+p.dec);o.connect(g);g.connect(out);o.start(t);o.stop(t+p.dec+.03)}
+function vNoise(c,out,t,dur,ftype,f,q,vol,decay){const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=nbuf(c,dur+.05);fl.type=ftype;fl.frequency.value=f;fl.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+decay);s.connect(fl);fl.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.02)}
+function vTak(c,out,t,p){vNoise(c,out,t,.1,'bandpass',p.f,p.q,.9,.08);vTone(c,out,t,{f:950,dur:.05,type:'square',vol:.08,lp:4000})}
+function vKa(c,out,t,p){vNoise(c,out,t,.07,'highpass',p.f,1,.35,.05)}
+async function render(fn,dur,sr=22050){const oc=new OfflineAudioContext(1,Math.ceil(dur*sr),sr);fn(oc,oc.destination);const b=await oc.startRendering();return{d:b.getChannelData(0),sr}}
+function now(){return ctx.currentTime+.03}
+function playArray(d,sr,vol=.35){init();const b=ctx.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);const s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=vol;s.buffer=b;s.connect(g);g.connect(master);s.start(now())}
+/* ---------- state ---------- */
+const NOTES=[['D4',62],['E4',64],['F4',65],['G4',67],['A4',69],['B♭4',70],['C5',72],['D5',74]];
+let curN=62;
+const noteF=(n,k)=>{let f=440*Math.pow(2,(n-69)/12);if(n%12===4&&k)f*=Math.pow(2,-50/1200);return f};
+const curF=()=>noteF(curN,$('kor').checked);
+const WT=()=>$('wt').value;
+/* ---------- live view ---------- */
+function liveLoop(){
+  if(!an){for(const id of ['liveW','liveS']){const a=prep(id);a.g.strokeStyle=COL.grid;a.g.beginPath();a.g.moveTo(0,id==='liveW'?a.h/2:a.h-1);a.g.lineTo(a.w,id==='liveW'?a.h/2:a.h-1);a.g.stroke();a.g.fillStyle=COL.txt;a.g.font='11px system-ui';a.g.fillText('waiting for a sound…',8,14)}}
+  if(an){an.getFloatTimeDomainData(tbuf);an.getFloatFrequencyData(fbuf);
+    let a=prep('liveW');const g=a.g;g.strokeStyle=COL.grid;g.beginPath();g.moveTo(0,a.h/2);g.lineTo(a.w,a.h/2);g.stroke();
+    let st=0;for(let i=1;i<600;i++){if(tbuf[i-1]<0&&tbuf[i]>=0){st=i;break}}
+    g.strokeStyle=COL.b;g.lineWidth=1.5;g.beginPath();const n=Math.min(700,tbuf.length-st-1);for(let i=0;i<n;i++){const x=i/n*a.w,y=a.h/2-tbuf[st+i]*a.h*.45;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+    a=prep('liveS');const g2=a.g;g2.fillStyle=COL.a+'66';g2.strokeStyle=COL.a;g2.beginPath();g2.moveTo(0,a.h);const nb=Math.floor(fbuf.length*(6000/(ctx.sampleRate/2)));
+    for(let i=0;i<nb;i++){const db=Math.max(-100,Math.min(0,fbuf[i]));g2.lineTo(i/nb*a.w,a.h*(db/-100))}g2.lineTo(a.w,a.h);g2.fill();g2.stroke();
+    g2.fillStyle=COL.txt;g2.font='10px system-ui';g2.fillText('0–6 kHz',a.w-46,10)}
+  requestAnimationFrame(liveLoop)}
+/* ================= Section 1 ================= */
+let k1=0;
+async function update1(){const my=++k1,f=curF(),type=WT(),n=curN,kor=$('kor').checked;
+  const base=440*Math.pow(2,(n-69)/12);
+  const m=['f(n)=440\\cdot 2^{(n-69)/12}','=440\\cdot 2^{('+n+'-69)/12}='+base.toFixed(2)+'\\ \\text{Hz}'];
+  if(n%12===4&&kor)m.push('f_\\text{koron}=f\\cdot 2^{-50/1200}='+base.toFixed(2)+'\\cdot'+Math.pow(2,-50/1200).toFixed(4)+'='+f.toFixed(2)+'\\ \\text{Hz}');
+  m.push('§One cent is 1/100 of a piano semitone. One semitone multiplies the frequency by $2^{1/12}\\approx1.0595$, so the Persian half-flat, taken here as a quarter tone (50 cents; in practice it varies), is a factor $2^{-50/1200}\\approx0.9715$.');
+  setTex('m1',m);
+  const F={sine:['x(t)=A\\sin(2\\pi f t)'],
+    triangle:['x(t)=\\frac{8}{\\pi^2}\\sum_{k=0}^{\\infty}\\frac{(-1)^k}{(2k+1)^2}\\sin\\!\\big(2\\pi(2k+1)f\\,t\\big)','§Only odd harmonics, each $1/n^2$ as loud.'],
+    square:['x(t)=\\frac{4}{\\pi}\\sum_{k=0}^{\\infty}\\frac{1}{2k+1}\\sin\\!\\big(2\\pi(2k+1)f\\,t\\big)','§Only odd harmonics, each $1/n$ as loud: bright and buzzy.'],
+    sawtooth:['x(t)=\\frac{2}{\\pi}\\sum_{n=1}^{\\infty}\\frac{(-1)^{n+1}}{n}\\sin(2\\pi n f\\,t)','§All harmonics, each $1/n$ as loud: the brightest.']};
+  setTex('f1',F[type]);
+  const r=await render((c,o)=>vOsc(c,o,0,f,type,.25),.25);if(my!==k1)return;
+  const t1=Math.min(.25,4/f);
+  drawWave('w1',[{d:r.d,sr:r.sr,color:COL.b,lw:2}],0,t1,{theory:type==='sine'?(t=>Math.sin(2*Math.PI*f*t)):null});
+  drawSpec('s1c',[{...spectrum(r.d,r.sr,4096,0),color:COL.b}],5000);}
+/* custom series */
+const cList=()=>{const o=$('cs').value==='2',N=+$('cn').value,l=[];for(let i=0;i<N;i++)l.push(o?2*i+1:i+1);return l};
+const cAmp=(n,i)=>Math.pow(n,-(+$('cp').value))*($('ca').checked&&i%2?-1:1);
+function update8(){const f=curF(),p=+$('cp').value,ns=cList();$('cpv').textContent=p;$('cnv').textContent=$('cn').value;
+  const sr=22050,len=Math.ceil(2/f*sr),d=new Float32Array(len);let mx=1e-9;
+  for(let j=0;j<len;j++){let s=0;ns.forEach((n,i)=>{s+=cAmp(n,i)*Math.sin(2*Math.PI*n*f*j/sr)});d[j]=s;if(Math.abs(s)>mx)mx=Math.abs(s)}
+  for(let j=0;j<len;j++)d[j]/=mx;
+  drawWave('w8',[{d,sr,color:COL.a,lw:2}],0,2/f,{ymax:1.1});
+  let v;
+  if(p>1)v='$p>1$: $\\sum|b_n|$ is finite (a p-series). By the Weierstrass M-test the series converges absolutely and uniformly to a continuous wave. Guaranteed.';
+  else if(p===1)v='$p=1$: $\\sum|b_n|$ diverges, yet the series still converges at every point for waves with jumps and bounded variation (Dirichlet conditions), such as the sawtooth. At each jump the partial sums overshoot by about 9% and this never goes away (Gibbs phenomenon).';
+  else if(p>.5)v='$0.5<p<1$: the energy $\\sum b_n^2$ is finite, so the series converges in the mean-square sense (Riesz–Fischer). Because these coefficients shrink steadily it even converges point by point, but the limit is unbounded: it has a spike that grows without limit once per period.';
+  else if(p>0)v='$0<p\\le0.5$: the terms still shrink, so the sum settles at most points, but the energy $\\sum b_n^2$ is infinite: the limit has infinite power and is not a wave you could play. You only hear the first '+ns.length+' terms.';
+  else v='$p=0$: the terms do not shrink at all, so the series has no limit. You only hear the first '+ns.length+' terms: a buzzy truncation, not a wave.';
+  setTex('m8',['b_n='+($('ca').checked?'(-1)^{i}\\,':'')+'\\frac{1}{n^{'+p+'}},\\qquad n\\in\\{'+ns.slice(0,6).join(',')+(ns.length>6?',\\dots':'')+'\\}\\ \\ ('+ns.length+'\\text{ terms})','§'+v,'§Rule of thumb: the smoother the wave, the faster its coefficients fade. A jump gives $1/n$, a corner (the triangle) gives $1/n^2$, a smooth wave fades faster than any power.'])}
+['cs','cp','cn','ca'].forEach(i=>$(i).oninput=update8);
+$('p8').onclick=()=>{init();const t=now(),f=curF(),ns=cList(),g=ctx.createGain();let sm=0;ns.forEach(n=>sm+=Math.abs(Math.pow(n,-(+$('cp').value))));
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4/Math.max(1,sm*.6),t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.4);g.connect(master);
+  ns.forEach((n,i)=>{if(n*f>18000)return;const o=ctx.createOscillator(),gg=ctx.createGain();o.type='sine';o.frequency.value=n*f;gg.gain.value=cAmp(n,i);o.connect(gg);gg.connect(g);o.start(t);o.stop(t+1.5)})};
+/* ================= Section 2: sampling ================= */
+const sci=v=>{if(!(v>0))return '0';const e=Math.floor(Math.log10(v));return (v/Math.pow(10,e)).toFixed(1)+'\\times10^{'+e+'}'};
+const sinc=u=>Math.abs(u)<1e-9?1:Math.sin(Math.PI*u)/(Math.PI*u);
+function drawSampled(id,f,fs,T,o){
+  const {g,w,h}=prep(id),pw=w-L-6,ph=h-B-4,y0=4+ph/2,ym=1.15,Y=v=>y0-(v/ym)*ph/2;
+  g.strokeStyle=COL.grid;g.fillStyle=COL.txt;g.font='10px system-ui';g.lineWidth=1;g.beginPath();g.moveTo(L,y0);g.lineTo(L+pw,y0);g.stroke();
+  for(let i=0;i<=4;i++){const x=L+pw*i/4;g.beginPath();g.moveTo(x,4);g.lineTo(x,4+ph);g.stroke();g.fillText((T*1000*i/4).toFixed(1)+' ms',Math.min(x-12,w-44),h-3)}
+  g.fillText('+1',4,Y(1)+3);g.fillText('−1',4,Y(-1)+3);
+  g.strokeStyle=COL.b;g.lineWidth=2;g.beginPath();for(let px=0;px<=pw;px++){const t=T*px/pw,y=Y(Math.sin(2*Math.PI*f*t));px?g.lineTo(L+px,y):g.moveTo(L+px,y)}g.stroke();
+  if(o.rec){g.strokeStyle=COL.a;g.lineWidth=1.8;g.setLineDash([5,3]);g.beginPath();const n0=-80,n1=Math.ceil(T*fs)+80;
+    for(let px=0;px<=pw;px++){const t=T*px/pw;let s=0;for(let n=n0;n<=n1;n++)s+=Math.sin(2*Math.PI*f*n/fs)*sinc(fs*t-n);const y=Y(Math.max(-1.6,Math.min(1.6,s)));px?g.lineTo(L+px,y):g.moveTo(L+px,y)}g.stroke();g.setLineDash([])}
+  if(o.alias!==undefined){g.strokeStyle=COL.a;g.lineWidth=1.8;g.setLineDash([5,3]);g.beginPath();for(let px=0;px<=pw;px++){const t=T*px/pw,y=Y(Math.sin(2*Math.PI*o.alias*t));px?g.lineTo(L+px,y):g.moveTo(L+px,y)}g.stroke();g.setLineDash([])}
+  g.strokeStyle=COL.c;g.fillStyle=COL.c;g.lineWidth=1.3;const ns=Math.floor(T*fs);
+  for(let n=0;n<=ns;n++){const x=L+pw*(n/fs)/T,y=Y(Math.sin(2*Math.PI*f*n/fs));g.beginPath();g.moveTo(x,y0);g.lineTo(x,y);g.stroke();g.beginPath();g.arc(x,y,3,0,7);g.fill()}
+}
+const winT=(f)=>Math.max(.004,Math.min(.02,8/Math.max(f,1)));
+function update2s(){const fs=+$('sa_fs').value,f=+$('sa_f').value;$('sa_fsv').textContent=fs;$('sa_fv').textContent=f;
+  drawSampled('sa_c',f,fs,winT(f),{rec:true});
+  const ok=f<fs/2;
+  setTex('sa_m',['x[n]=x(nT_s)=\\sin\\!\\big(2\\pi f\\,nT_s\\big)=\\sin\\!\\Big(2\\pi\\frac{f}{f_s}\\,n\\Big),\\qquad T_s=\\frac1{f_s}','f='+f+'\\ \\text{Hz},\\quad f_s='+fs+'\\ \\text{Hz}\\ \\Rightarrow\\ \\frac{f_s}{f}='+(fs/f).toFixed(2)+'\\ \\text{samples per cycle},\\quad \\frac{f_s}{2}='+(fs/2)+'\\ \\text{Hz}','§'+(ok?'Below the Nyquist frequency $f_s/2$, so the dashed reconstruction lands on the true wave: the samples carry all the information.':'At or above $f_s/2$: the dashed reconstruction no longer matches. The samples now look like a different, slower wave. That is the next section.')]);
+  setTex('sa_s',['\\text{Sampling theorem: a signal with no energy above }B\\text{ is fully determined by samples taken at }f_s>2B','\\hat x(t)=\\sum_{n=-\\infty}^{\\infty}x[n]\\,\\mathrm{sinc}(f_s t-n),\\qquad \\mathrm{sinc}(u)=\\frac{\\sin\\pi u}{\\pi u}','X_s(f)=f_s\\sum_{k=-\\infty}^{\\infty}X(f-kf_s)','§In the frequency domain, sampling repeats the spectrum at every multiple of $f_s$. If $B<f_s/2$ the copies do not overlap and an ideal low-pass filter recovers the original. If they overlap, they add and cannot be separated again. The dashed curve here sums 160 sinc terms, so it is only approximately ideal near the plot edges.'])}
+['sa_fs','sa_f'].forEach(i=>$(i).oninput=update2s);
+$('sa_p').onclick=()=>{init();vTone(ctx,master,now(),{f:+$('sa_f').value,dur:1.2,type:'sine',vol:.4})};
+/* ================= Section 3: aliasing ================= */
+const aliasOf=(f,fs)=>f-fs*Math.round(f/fs);
+function update3a(){const fs=+$('al_fs').value,f=+$('al_f').value;$('al_fsv').textContent=fs;$('al_fv').textContent=f;
+  const k=Math.round(f/fs),fa=f-fs*k;
+  drawSampled('al_c',f,fs,winT(Math.max(Math.abs(fa),f/6)),{alias:fa});
+  drawCurve('al_fold',x=>Math.abs(aliasOf(x,fs)),0,Math.max(3*fs,f*1.05),0,fs/2*1.1,{yticks:[0,fs/4,fs/2].map(Math.round),yunit:' Hz',xticks:[0,fs,2*fs,3*fs],xfmt:v=>v+' Hz',dot:[f,Math.abs(fa)],color:COL.b});
+  setTex('al_m',['\\sin\\!\\Big(2\\pi\\frac{f}{f_s}n\\Big)=\\sin\\!\\Big(2\\pi\\frac{f-kf_s}{f_s}n\\Big)\\quad\\text{for any integer }k,\\ \\text{because }e^{j2\\pi kn}=1','f_\\text{alias}=\\big|\\,f-f_s\\cdot\\mathrm{round}(f/f_s)\\,\\big|','f='+f+',\\ f_s='+fs+',\\ k='+k+'\\ \\Rightarrow\\ f_\\text{alias}=|'+f+'-'+(fs*k)+'|=\\mathbf{'+Math.abs(fa)+'}\\ \\text{Hz}','§'+(f<fs/2?'Below Nyquist, so no aliasing: the alias is the tone itself.':(fa<0?'The alias has negative frequency, so it is also phase-inverted: the pink wave is the mirror image of the true wave.':'The tone is above Nyquist and shows up as a lower tone.'))]);}
+['al_fs','al_f'].forEach(i=>$(i).oninput=update3a);
+$('al_p1').onclick=()=>{init();vTone(ctx,master,now(),{f:Math.min(+$('al_f').value,18000)||1,dur:1.2,type:'sine',vol:.35})};
+$('al_p2').onclick=()=>{init();const fs=+$('al_fs').value,f=+$('al_f').value;vTone(ctx,master,now(),{f:Math.abs(aliasOf(f,fs))||1,dur:1.2,type:'sine',vol:.35})};
+function sweep(sr,f1,T){const n=Math.floor(sr*T),d=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr;d[i]=Math.sin(Math.PI*f1*t*t/T)}return d}
+let SW1,SW2;
+function updateSweeps(){SW1=sweep(24000,12000,3);SW2=sweep(8000,12000,3);drawSpectrogram('al_g1',SW1,24000,512,12000,{hop:240});drawSpectrogram('al_g2',SW2,8000,256,4000,{hop:80})}
+$('al_sw1').onclick=()=>playArray(SW1,24000,.3);$('al_sw2').onclick=()=>playArray(SW2,8000,.3);
+const SAWSR=22050;
+async function updateSaw(){const f=+$('al_sf').value;$('al_sfv').textContent=f;
+  const n=8192+2000,naive=new Float32Array(n);for(let i=0;i<n;i++){const ph=(f*i/SAWSR)%1;naive[i]=2*ph-1}
+  const r=await render((c,o)=>vOsc(c,o,0,f,'sawtooth',.5),.5,SAWSR);
+  const harm=[];for(let h=f;h<SAWSR/2;h+=f)harm.push(h);
+  drawSpec('al_ss',[{...spectrum(r.d,SAWSR,4096,2000),color:COL.grey,nofill:true,lw:1.6},{...spectrum(naive,SAWSR,4096,2000),color:COL.a}],SAWSR/2,{lo:-90,marks:harm});
+  const first=Math.floor((SAWSR/2)/f)+1,h1=first*f,al=Math.abs(aliasOf(h1,SAWSR)),onGrid=Math.abs(SAWSR/f-Math.round(SAWSR/f))<1e-9;
+  setTex('al_sm',['\\text{naive: }x[n]=2\\,\\mathrm{frac}\\!\\Big(\\frac{f\\,n}{f_s}\\Big)-1\\quad\\Rightarrow\\quad\\text{harmonics }mf\\text{ with amplitude }\\propto\\frac1m,\\ m=1,2,3,\\dots\\text{ with no upper limit}','\\text{harmonic }m\\text{ above }f_s/2\\ \\text{folds to}\\ \\big|mf-f_s\\,\\mathrm{round}(mf/f_s)\\big|','§At '+f+' Hz the first harmonic above Nyquist is number '+first+' ('+h1+' Hz). It folds to '+al+' Hz'+(onGrid?'. Here $f_s/f='+Math.round(SAWSR/f)+'$ is a whole number, so every alias lands exactly on a true harmonic: the aliases change the harmonic levels but add no new pitches. Move the slider a little and inharmonic aliases appear.':', which is not a multiple of '+f+'. Yellow dashed lines mark the true harmonics; every pink line between them is an alias.')+' Because the harmonics fall only as $1/m$, plenty of energy survives to fold back.'])}
+$('al_sf').oninput=updateSaw;
+$('al_pn').onclick=()=>{init();const sr=SAWSR,f=+$('al_sf').value,n=Math.floor(sr*1.2),d=new Float32Array(n);for(let i=0;i<n;i++){d[i]=(2*((f*i/sr)%1)-1)*Math.exp(-3*i/n)}playArray(d,sr,.25)};
+$('al_pb').onclick=async()=>{init();const d=(await render((c,o)=>vOsc(c,o,0,+$('al_sf').value,'sawtooth',1.2),1.2,SAWSR)).d;for(let i=0;i<d.length;i++)d[i]*=Math.exp(-3*i/d.length);playArray(d,SAWSR,.25)};
+/* ================= Section 4: DFT & leakage ================= */
+const WIN={rect:()=>1,hann:(n,N)=>.5-.5*Math.cos(2*Math.PI*n/(N-1)),hamming:(n,N)=>.54-.46*Math.cos(2*Math.PI*n/(N-1)),blackman:(n,N)=>.42-.5*Math.cos(2*Math.PI*n/(N-1))+.08*Math.cos(4*Math.PI*n/(N-1))};
+const LFS=8000;
+function wspec(x,wf,N,pad){const M=N*pad,re=new Float64Array(M),im=new Float64Array(M);let sw=0;for(let n=0;n<N;n++){const w=wf(n,N);sw+=w;re[n]=x[n]*w}fft(re,im);const mag=new Float64Array(M/2);for(let k=0;k<M/2;k++)mag[k]=Math.hypot(re[k],im[k])*2/sw;return{mag,sr:LFS,N:M}}
+function update4s(){const N=+$('lk_N').value,wn=$('lk_w').value,pad=+$('lk_pad').value,b=+$('lk_b').value,two=$('lk_two').checked;$('lk_bv').textContent=b.toFixed(2);
+  const x=new Float64Array(N);for(let n=0;n<N;n++){x[n]=Math.sin(2*Math.PI*b*n/N)+(two?Math.pow(10,-50/20)*Math.sin(2*Math.PI*(b+9.5)*n/N):0)}
+  const wf=WIN[wn],S0=wspec(x,WIN.rect,N,pad),S1=wspec(x,wf,N,pad),P1=wspec(x,wf,N,1);
+  const xs=new Float32Array(2*N),ws=new Float32Array(2*N),xw=new Float32Array(2*N);for(let n=0;n<2*N;n++){const m=n%N;xs[n]=x[m]/(two?1.01:1);ws[n]=wf(m,N);xw[n]=xs[n]*ws[n]}
+  drawWave('lk_t',[{d:xs,sr:LFS,color:COL.grey,lw:1.5},{d:ws,sr:LFS,color:COL.c,lw:1.5,dash:[4,3]},{d:xw,sr:LFS,color:COL.a,lw:2}],0,2*N/LFS,{ymax:1.1});
+  const df=LFS/N,fHz=b*df,lo=Math.max(0,fHz-12*df),hi=fHz+22*df;
+  drawSpec('lk_s',[{...S0,color:COL.grey,nofill:true,lw:1.5},{...S1,color:COL.a}],hi,{f0:lo,lo:-120,dbStep:20});
+  const pk=Math.max(...P1.mag),pkr=Math.max(...wspec(x,WIN.rect,N,1).mag);
+  setTex('lk_m',['f='+fHz.toFixed(1)+'\\ \\text{Hz}='+b.toFixed(2)+'\\text{ bins},\\qquad \\Delta f=\\frac{f_s}{N}=\\frac{'+LFS+'}{'+N+'}='+df.toFixed(2)+'\\ \\text{Hz per bin}','§'+(Math.abs(b-Math.round(b))<1e-6?'A whole number of cycles fits in the block: the repeat has no seam, and with a rectangular window the unpadded DFT is a single clean line (the other bins sit exactly on the nulls of the sinc-shaped lobes; zero-padding reveals those lobes between the bins).':'A fractional number of cycles ('+b.toFixed(2)+') fits in the block, so the repeated signal has a jump at the seam. The jump is a broadband event, and its energy spreads across all bins.'),'§Peak reading with the '+(wn==='rect'?'rectangular':wn)+' window, no zero-padding, no second tone: '+(20*Math.log10(pk/(two?1:1))).toFixed(1)+' dB (a perfect reading is 0 dB). Rectangular for comparison: '+(20*Math.log10(pkr)).toFixed(1)+' dB. The lost amplitude is scalloping loss: the tone sits between two bins.'])}
+['lk_N','lk_w','lk_pad','lk_b','lk_two'].forEach(i=>$(i).oninput=update4s);
+$('lk_p').onclick=()=>{init();const N=+$('lk_N').value;vTone(ctx,master,now(),{f:+$('lk_b').value*LFS/N,dur:1.2,type:'sine',vol:.35})};
+/* ================= Section 5: filters ================= */
+const FSF=22050;
+function rbjLP(fc,qdb,fs){const w0=2*Math.PI*fc/fs,cs=Math.cos(w0),al=Math.sin(w0)/(2*Math.pow(10,qdb/20)),a0=1+al;return{b0:(1-cs)/2/a0,b1:(1-cs)/a0,b2:(1-cs)/2/a0,a1:-2*cs/a0,a2:(1-al)/a0}}
+function runBiquad(x,c){const y=new Float32Array(x.length);let x1=0,x2=0,y1=0,y2=0;for(let n=0;n<x.length;n++){const v=c.b0*x[n]+c.b1*x1+c.b2*x2-c.a1*y1-c.a2*y2;y[n]=v;x2=x1;x1=x[n];y2=y1;y1=v}return y}
+function biqDb(c,f,fs){const w=2*Math.PI*f/fs,cr=Math.cos(w),ci=-Math.sin(w),c2r=Math.cos(2*w),c2i=-Math.sin(2*w);const nr=c.b0+c.b1*cr+c.b2*c2r,ni=c.b1*ci+c.b2*c2i,dr=1+c.a1*cr+c.a2*c2r,di=c.a1*ci+c.a2*c2i;return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di)+1e-30)}
+const lpDb=(f,fc,qdb)=>{const x=f/fc,q=Math.pow(10,qdb/20);return 20*Math.log10(1/Math.sqrt(Math.pow(1-x*x,2)+Math.pow(x/q,2)))};
+function drawPZ(id,c){const {g,w,h}=prep(id),R=Math.min(w,h)/2-22,cx=w/2,cy=h/2;g.strokeStyle=COL.grid;g.fillStyle=COL.txt;g.font='10px system-ui';g.lineWidth=1;
+  g.beginPath();g.moveTo(cx-R-14,cy);g.lineTo(cx+R+14,cy);g.moveTo(cx,cy-R-10);g.lineTo(cx,cy+R+10);g.stroke();
+  g.strokeStyle=COL.c;g.lineWidth=1.6;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.fillStyle=COL.txt;g.fillText('Re',cx+R+2,cy-4);g.fillText('Im',cx+3,cy-R-12);g.fillText('1',cx+R-6,cy+12);g.fillText('−1',cx-R-4,cy+12);
+  const disc=c.a1*c.a1-4*c.a2,poles=disc<0?[[-c.a1/2,Math.sqrt(-disc)/2],[-c.a1/2,-Math.sqrt(-disc)/2]]:[[(-c.a1+Math.sqrt(disc))/2,0],[(-c.a1-Math.sqrt(disc))/2,0]];
+  g.strokeStyle=COL.b;g.lineWidth=2;g.beginPath();g.arc(cx-R,cy,6,0,7);g.stroke();g.fillStyle=COL.txt;g.fillText('×2 zeros',cx-R-6,cy+24);
+  g.strokeStyle=COL.a;poles.forEach(p=>{const x=cx+p[0]*R,y=cy-p[1]*R;g.beginPath();g.moveTo(x-6,y-6);g.lineTo(x+6,y+6);g.moveTo(x+6,y-6);g.lineTo(x-6,y+6);g.stroke()});
+  return poles}
+let k3=0;
+async function update3(){const my=++k3,f=curF(),fc=+$('fc').value,q=+$('fq').value;$('fcv').textContent=fc;$('fqv').textContent=q;
+  const c=rbjLP(fc,q,FSF),marks=[];for(let n=1;n*f<FSF/2;n+=2)marks.push(n*f);
+  drawCurve('r3',x=>biqDb(c,x,FSF),50,10000,-60,15,{log:true,yticks:[12,0,-12,-24,-36,-48,-60],yunit:' dB',xticks:[100,500,1000,2000,5000,10000],xfmt:v=>v>=1000?v/1000+'k':v,marks,also:[{fn:x=>lpDb(x,fc,q),color:COL.c,dash:[5,4]}]});
+  const poles=drawPZ('pz3',c),mod=Math.hypot(poles[0][0],poles[0][1]);
+  const Ql=Math.pow(10,q/20),w0=2*Math.PI*fc/FSF;
+  setTex('fi_m',['H(z)=\\frac{b_0+b_1z^{-1}+b_2z^{-2}}{1+a_1z^{-1}+a_2z^{-2}}\\quad\\Longleftrightarrow\\quad y[n]=b_0x[n]+b_1x[n-1]+b_2x[n-2]-a_1y[n-1]-a_2y[n-2]','\\omega_0=\\frac{2\\pi f_c}{f_s},\\quad\\alpha=\\frac{\\sin\\omega_0}{2Q},\\quad Q=10^{\\,\\text{res}_{dB}/20}','b_0=b_2=\\frac{1-\\cos\\omega_0}{2(1+\\alpha)},\\quad b_1=\\frac{1-\\cos\\omega_0}{1+\\alpha},\\quad a_1=\\frac{-2\\cos\\omega_0}{1+\\alpha},\\quad a_2=\\frac{1-\\alpha}{1+\\alpha}','§These are the “Audio EQ Cookbook” formulas (R. Bristow-Johnson), which is what the Web Audio specification uses for its low-pass filter. They come from an analog second-order prototype via the bilinear transform $s=\\frac{2}{T}\\frac{1-z^{-1}}{1+z^{-1}}$.']);
+  setTex('fi_c',['f_c='+fc+',\\ f_s='+FSF+',\\ Q='+Ql.toFixed(3),'\\omega_0='+w0.toFixed(4)+'\\ \\text{rad/sample}','b=['+c.b0.toFixed(5)+',\\ '+c.b1.toFixed(5)+',\\ '+c.b2.toFixed(5)+']','a=[1,\\ '+c.a1.toFixed(5)+',\\ '+c.a2.toFixed(5)+']','\\text{poles at }z='+(poles[0][1]===0?poles.map(p=>p[0].toFixed(4)).join(',\\ '):poles[0][0].toFixed(4)+'\\pm j'+Math.abs(poles[0][1]).toFixed(4)),'|z_\\text{pole}|='+mod.toFixed(4)+(mod<1?'<1\\ \\Rightarrow\\ \\text{stable}':'\\ge1\\ \\Rightarrow\\ \\text{unstable}'),'§The poles hug the unit circle more closely as the resonance grows, near the angle $\\omega_0$: a sharper peak at the cutoff.']);
+  const r0=await render((c2,o)=>vOsc(c2,o,0,f,'triangle',.4),.4);
+  const r1=await render((c2,o)=>{const fl=c2.createBiquadFilter();fl.type='lowpass';fl.frequency.value=fc;fl.Q.value=q;fl.connect(o);vOsc(c2,fl,0,f,'triangle',.4)},.4);
+  if(my!==k3)return;
+  drawSpec('sp3',[{...spectrum(r0.d,r0.sr,4096,3000),color:COL.grey},{...spectrum(r1.d,r1.sr,4096,3000),color:COL.b}],6000);
+  const mine=runBiquad(r0.d,c);let mx=0,mxs=0;for(let i=1000;i<r1.d.length;i++){const e=Math.abs(mine[i]-r1.d[i]);if(e>mx)mx=e;if(Math.abs(r1.d[i])>mxs)mxs=Math.abs(r1.d[i])}
+  setTex('fi_chk',['§Check: the five-term difference equation above, written in JavaScript and run on the same triangle wave, differs from the browser\'s BiquadFilter by at most $'+sci(mx)+'$ ('+(20*Math.log10(mx/(mxs||1)+1e-12)).toFixed(0)+' dB relative to the signal). That is float32 rounding. The browser\'s filter is nothing more than this equation.'])}
+['fc','fq'].forEach(i=>$(i).oninput=update3);
+$('p3').onclick=()=>{init();vTone(ctx,master,now(),{f:curF(),dur:1.2,type:'triangle',vol:.5,lp:+$('fc').value,q:+$('fq').value})};
+$('p3b').onclick=async()=>{init();const f=curF(),r=await render((c2,o)=>vOsc(c2,o,0,f,'triangle',1.2),1.2),y=runBiquad(r.d,rbjLP(+$('fc').value,+$('fq').value,FSF));for(let i=0;i<y.length;i++)y[i]*=.5*Math.exp(-3*i/y.length);playArray(y,FSF,1)};
+[['q1',600],['q2',1200],['q3',2500],['q4',3000],['q5',8000]].forEach(([i,v])=>$(i).onclick=()=>{$('fc').value=v;update3()});
+/* FIR */
+function firDesign(M,fc,fs,wn){const m=(M-1)/2,h=new Float64Array(M),wf=WIN[wn];let s=0;for(let n=0;n<M;n++){const u=n-m,v=2*fc/fs*sinc(2*fc/fs*u)*wf(n,M);h[n]=v;s+=v}for(let n=0;n<M;n++)h[n]/=s;return h}
+function convolve(x,h){const y=new Float32Array(x.length);for(let n=0;n<x.length;n++){let s=0;const kmax=Math.min(h.length-1,n);for(let k=0;k<=kmax;k++)s+=h[k]*x[n-k];y[n]=s}return y}
+function update5b(){const M=+$('fr_M').value,fc=+$('fr_fc').value,wn=$('fr_w').value;$('fr_Mv').textContent=M;$('fr_fcv').textContent=fc;
+  const h=firDesign(M,fc,FSF,wn);drawStems('fr_h',Array.from(h),Math.max(...h.map(Math.abs))*1.1);
+  const NN=4096,re=new Float64Array(NN),im=new Float64Array(NN);for(let n=0;n<M;n++)re[n]=h[n];fft(re,im);const mag=new Float64Array(NN/2);for(let k=0;k<NN/2;k++)mag[k]=Math.hypot(re[k],im[k]);
+  drawSpec('fr_H',[{mag,sr:FSF,N:NN,color:COL.b}],FSF/2,{lo:-120,dbStep:30,marks:[fc]});
+  const tw={rect:.9,hann:3.1,hamming:3.3,blackman:5.5}[wn],sb={rect:21,hann:44,hamming:53,blackman:74}[wn];
+  setTex('fr_m',['h[n]=\\underbrace{\\frac{2f_c}{f_s}\\,\\mathrm{sinc}\\!\\Big(\\frac{2f_c}{f_s}\\big(n-\\tfrac{M-1}{2}\\big)\\Big)}_{\\text{ideal low-pass, shifted to be causal}}\\cdot\\underbrace{w[n]}_{\\text{window}},\\qquad n=0,\\dots,M-1','y[n]=\\sum_{k=0}^{M-1}h[k]\\,x[n-k]\\qquad\\text{(convolution: }M\\text{ multiplications per output sample)}','\\text{transition width}\\approx\\frac{'+tw+'\\,f_s}{M}='+(tw*FSF/M).toFixed(0)+'\\ \\text{Hz},\\qquad\\text{stop-band attenuation}\\approx'+sb+'\\ \\text{dB},\\qquad\\text{delay}=\\frac{M-1}{2}='+(M-1)/2+'\\ \\text{samples}','§Window choice sets the stop-band floor, and the number of taps sets the transition width. Rectangular gives the sharpest transition but only about 21 dB of rejection, because the sinc was simply chopped. FIR filters can be exactly linear phase and are always stable, but need many more multiplications than a biquad for the same sharpness.'])}
+['fr_M','fr_fc','fr_w'].forEach(i=>$(i).oninput=update5b);
+async function sawSrc(){return(await render((c,o)=>vOsc(c,o,0,curF(),'sawtooth',1.2),1.2,FSF)).d}
+$('fr_p1').onclick=async()=>{const d=await sawSrc();for(let i=0;i<d.length;i++)d[i]*=.3*Math.exp(-2.5*i/d.length);playArray(d,FSF,1)};
+$('fr_p2').onclick=async()=>{const d=await sawSrc(),y=convolve(d,firDesign(+$('fr_M').value,+$('fr_fc').value,FSF,$('fr_w').value));for(let i=0;i<y.length;i++)y[i]*=.3*Math.exp(-2.5*i/y.length);playArray(y,FSF,1)};
+/* ================= Section 6: envelope ================= */
+let k2=0;
+async function update2(){const my=++k2,f=curF(),a=$('at').value/1000,T=$('de').value/1000,vol=.5;
+  $('atv').textContent=$('at').value;$('dev').textContent=$('de').value;
+  const g=t=>t<a?vol*t/a:vol*Math.pow(.001/vol,(t-a)/(T-a));
+  setTex('m2',[
+    'g(t)=\\begin{cases}\\dfrac{V\\,t}{t_a}, & 0\\le t<t_a\\quad\\text{(attack: a straight ramp)}\\\\[6pt] V\\left(\\dfrac{0.001}{V}\\right)^{\\frac{t-t_a}{T-t_a}}, & t_a\\le t\\le T\\quad\\text{(fade: exponential)}\\end{cases}\\qquad V='+vol+',\\ t_a='+a.toFixed(3)+'\\text{ s},\\ T='+T.toFixed(2)+'\\text{ s}',
+    'y(t)=g(t)\\,x(t)\\qquad\\Longleftrightarrow\\qquad Y(f)=(G*X)(f)=\\int G(\\nu)\\,X(f-\\nu)\\,d\\nu',
+    '§Multiplying in time is convolving in frequency. Each spectral line of $x$ is replaced by a copy of the spectrum of the envelope $G$. A short attack has a wide $G$, so each harmonic grows skirts. An exponential fade is used because loudness is heard on a log scale: equal ratios sound like an even fade.']);
+  const r=await render((c,o)=>vTone(c,o,0,{f,dur:T,type:'triangle',vol,a}),T+.05);
+  const st=await render((c,o)=>vOsc(c,o,0,f,'triangle',.4),.4);if(my!==k2)return;
+  drawWave('w2',[{d:r.d,sr:r.sr,color:COL.b}],0,T+.05,{ymax:.6,extra:(gx,p)=>{gx.strokeStyle=COL.c;gx.lineWidth=2;for(const s of [1,-1]){gx.beginPath();for(let px=0;px<=p.pw;px++){const t=(T+.05)*px/p.pw,y=p.y0-s*(g(Math.min(t,T))/p.ym)*p.ph/2;px?gx.lineTo(p.L+px,y):gx.moveTo(p.L+px,y)}gx.stroke()}}});
+  const A=spectrum(r.d,r.sr,4096,0),Bs=spectrum(st.d,st.sr,4096,0);const sc=Math.max(...A.mag)||1,s2=Math.max(...Bs.mag)||1;for(let i=0;i<A.mag.length;i++){A.mag[i]/=sc;Bs.mag[i]/=s2}
+  drawSpec('e2s',[{...Bs,color:COL.grey,nofill:true,lw:1.6},{...A,color:COL.b}],Math.min(4000,f*12),{lo:-90});}
+/* ================= Section 7: additive ================= */
+let k4=0;
+const HW=()=>$('hw').value;
+const hnum=(k,w=HW())=>w==='sawtooth'?k+1:2*k+1;
+const coefW=(w,k)=>w==='square'?4/Math.PI/(2*k+1):w==='sawtooth'?2/Math.PI*(k%2?-1:1)/(k+1):8/(Math.PI*Math.PI)*(k%2?-1:1)/((2*k+1)*(2*k+1));
+const coef=k=>coefW(HW(),k);
+const MS={triangle:1/3,square:1,sawtooth:1/3};
+function rmsErr(w,K){let e=0;for(let k=0;k<K;k++){const b=coefW(w,k);e+=b*b/2}return Math.sqrt(Math.max(0,MS[w]-e)/MS[w])}
+const ideal=(t,f)=>{const w=HW(),s=Math.sin(2*Math.PI*f*t);if(w==='square')return s>=0?1:-1;if(w==='sawtooth'){const u=f*t+.5;return 2*(u-Math.floor(u))-1}return 2/Math.PI*Math.asin(s)};
+function drawErr(id,K){const {g,w,h}=prep(id),pw=w-L-6,ph=h-B-4,KM=30,y0=1e-2,y1=100;
+  const X=k=>L+pw*Math.log(k)/Math.log(KM),Y=v=>4+ph*(1-Math.log(v/y0)/Math.log(y1/y0));
+  g.strokeStyle=COL.grid;g.fillStyle=COL.txt;g.font='10px system-ui';g.lineWidth=1;
+  [100,10,1,.1,.01].forEach(v=>{g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.fillText(v+'%',2,Y(v)+(v===100?10:3))});
+  [1,2,5,10,20,30].forEach(k=>{g.beginPath();g.moveTo(X(k),4);g.lineTo(X(k),4+ph);g.stroke();g.fillText(k,Math.min(X(k)-3,w-14),h-3)});
+  const cur=HW();[['triangle',COL.b],['square',COL.a],['sawtooth',COL.c]].forEach(([s,c])=>{g.strokeStyle=c;g.lineWidth=s===cur?3:1.3;g.globalAlpha=s===cur?1:.6;g.beginPath();
+    for(let k=1;k<=KM;k++){const y=Y(Math.max(y0,100*rmsErr(s,k)));k>1?g.lineTo(X(k),y):g.moveTo(X(k),y)}g.stroke();g.globalAlpha=1});
+  g.fillStyle='#fff';g.beginPath();g.arc(X(K),Y(Math.max(y0,100*rmsErr(cur,K))),5,0,7);g.fill()}
+async function update4(){const my=++k4,f=curF(),K=+$('hn').value,wv=HW(),sq=wv==='square',jump=wv!=='triangle';$('hnv').textContent=K;
+  const t1=2/f,isr=22050,nI=Math.ceil(t1*isr)+2,dI=new Float32Array(nI);for(let i=0;i<nI;i++)dI[i]=ideal(i/isr,f);
+  drawWave('w4',[{d:dI,sr:isr,color:COL.grey,lw:3}],0,t1,{ymax:1.3,theory:t=>{let s=0;for(let k=0;k<K;k++)s+=coef(k)*Math.sin(2*Math.PI*hnum(k)*f*t);return s},tcolor:COL.a,tlw:2});
+  const {g,w,h}=prep('b4'),pw=w-L-6,ph=h-B-4,N=30,bw=pw/N;g.fillStyle=COL.txt;g.font='10px system-ui';
+  const c0=Math.abs(coef(0));for(let k=0;k<N;k++){const a=Math.abs(coef(k)),bh=ph*a/c0;g.fillStyle=k<K?COL.a:'#ffffff22';g.fillRect(L+k*bw+3,4+ph-bh,bw-6,bh);g.fillStyle=COL.txt;if(k<5||(k+1)%5===0)g.fillText(hnum(k),L+k*bw+bw/2-4,h-3)}
+  g.fillText('1',8,12);
+  const lines=['S_K(t)=\\sum_{k=0}^{K-1}b_k\\sin\\big(2\\pi'+(wv==='sawtooth'?'(k+1)':'(2k+1)')+'f\\,t\\big),\\qquad b_k='+(sq?'\\frac{4}{\\pi}\\,\\frac{1}{2k+1}':wv==='sawtooth'?'\\frac{2}{\\pi}\\,\\frac{(-1)^k}{k+1}':'\\frac{8}{\\pi^2}\\,\\frac{(-1)^k}{(2k+1)^2}')+',\\qquad K='+K+',\\quad f='+f.toFixed(1)+'\\ \\text{Hz}'];
+  for(let k=0;k<Math.min(K,4);k++)lines.push('\\phantom{S_K(t)}\\;'+(k?(coef(k)>=0?'+':'-'):(coef(k)>=0?'':'-'))+Math.abs(coef(k)).toFixed(4)+'\\,\\sin(2\\pi\\cdot'+(hnum(k)*f).toFixed(1)+'\\cdot t)');
+  let pk=0;for(let i=0;i<4000;i++){let s=0;const t=i/4000/f;for(let k=0;k<K;k++)s+=coef(k)*Math.sin(2*Math.PI*hnum(k)*f*t);if(s>pk)pk=s}
+  const e=100*rmsErr(wv,K),e2=100*rmsErr(wv,Math.min(2*K,400));
+  lines.push('\\text{RMS error}=\\sqrt{\\frac{\\tfrac12\\sum_{k\\ge K}b_k^2}{\\overline{x^2}}}='+e.toFixed(e<1?2:1)+'\\%\\qquad\\text{with }2K\\text{ terms: }'+e2.toFixed(e2<1?2:1)+'\\%'+(jump?'\\qquad\\text{peak of }S_K='+pk.toFixed(3):''));
+  lines.push(jump?'§With 1 term you hear a sine. More terms sharpen the edges and the RMS error falls, but slowly, like $1/\\sqrt K$: doubling the terms removes only about 29% of the error. Next to each jump the sum overshoots, and as you add terms the peak settles near 1.18 instead of 1. It never goes away: more terms only squeeze the ripple closer to the jump.':'§With 1 term you hear a sine. With about 10 the corners are nearly sharp. The triangle has no jumps, so the RMS error falls like $K^{-3/2}$: doubling the terms removes about 65% of the error.');
+  lines.push('§Read the accuracy chart: on log–log axes each line is nearly straight, and its slope says how fast the shape is reached. The square and the sawtooth (jumps) share the slope $-1/2$; the triangle (corners only) falls with slope $-3/2$. The smoother the wave, the faster its coefficients fade, and the fewer terms you need.');
+  setTex('m4',lines);drawErr('e4',K);}
+/* ================= Section 8: chirp ================= */
+let k5=0;
+const dp=()=>({f0:+$('d0').value,f1:+$('d1').value,sw:+$('ds').value/1000,dec:+$('dd').value/1000,vol:.95});
+async function update5(){const my=++k5,p=dp();['d0','d1','ds','dd'].forEach(i=>$(i+'v').textContent=$(i).value);
+  const r=await render((c,o)=>vDom(c,o,0,p),p.dec+.05,22050);if(my!==k5)return;
+  const rr=p.f1/p.f0,kk=p.f0*p.sw/Math.log(rr);
+  const th=t=>{const g=p.vol*Math.pow(.001/p.vol,t/p.dec);const ph=t<=p.sw?2*Math.PI*kk*(Math.pow(rr,t/p.sw)-1):2*Math.PI*(kk*(rr-1)+p.f1*(t-p.sw));return g*Math.sin(ph)};
+  drawWave('w5',[{d:r.d,sr:r.sr,color:COL.b,lw:2}],0,p.dec+.05,{theory:th});
+  setTex('m5',['f_i(t)=\\frac1{2\\pi}\\frac{d\\varphi}{dt}=\\begin{cases}f_0\\left(\\dfrac{f_1}{f_0}\\right)^{t/\\tau}&t<\\tau\\\\ f_1&t\\ge\\tau\\end{cases},\\qquad f_0='+p.f0+',\\ f_1='+p.f1+',\\ \\tau='+(p.sw*1000)+'\\text{ ms}','\\varphi(t)=2\\pi\\!\\int_0^t f_i(u)\\,du=2\\pi\\,\\frac{f_0\\tau}{\\ln(f_1/f_0)}\\Big[\\big(\\tfrac{f_1}{f_0}\\big)^{t/\\tau}-1\\Big],\\qquad x(t)=g(t)\\sin\\varphi(t)','§The phase is not simply $2\\pi f t$. When the frequency changes, the phase is the integral of the instantaneous frequency. That is why the dashed formula lands on the browser\'s wave.']);
+  const SRs=8000,rs=await render((c,o)=>vDom(c,o,0,p),p.dec+.05,SRs);if(my!==k5)return;
+  const N=+$('sgN').value;drawSpectrogram('sg5',rs.d,SRs,N,400,{hop:Math.max(4,N/16)});
+  setTex('sgm',['\\text{STFT: }X[m,k]=\\sum_{n=0}^{N-1}x[n+mH]\\,w[n]\\,e^{-j2\\pi kn/N}\\qquad\\text{spectrogram}=|X[m,k]|^2\\text{ in dB}','\\Delta t=\\frac{N}{f_s}='+(N/SRs*1000).toFixed(0)+'\\ \\text{ms},\\qquad \\Delta f=\\frac{f_s}{N}='+(SRs/N).toFixed(1)+'\\ \\text{Hz},\\qquad \\Delta t\\cdot\\Delta f=1','§A longer window resolves frequency better and time worse, and the product is fixed. It is the same trade-off as Heisenberg\'s uncertainty principle in quantum mechanics: a signal cannot be both short in time and narrow in frequency. A chirp makes it visible, because a sharp-in-time and sharp-in-frequency picture is impossible.']);}
+$('sgN').oninput=update5;
+/* ================= Section 9: noise ================= */
+let k6=0;
+async function update6(){const my=++k6,tf=+$('tf').value,tq=+$('tq').value,kf=+$('kf').value;$('tfv').textContent=tf;$('tqv').textContent=tq;$('kfv').textContent=kf;
+  const sr=32000;
+  const raw=await render((c,o)=>{const s=c.createBufferSource();s.buffer=nbuf(c,.7);s.connect(o);s.start(0)},.7,sr);
+  const bp=await render((c,o)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter();s.buffer=nbuf(c,.7);fl.type='bandpass';fl.frequency.value=tf;fl.Q.value=tq;s.connect(fl);fl.connect(o);s.start(0)},.7,sr);
+  const hp=await render((c,o)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter();s.buffer=nbuf(c,.7);fl.type='highpass';fl.frequency.value=kf;fl.Q.value=1;s.connect(fl);fl.connect(o);s.start(0)},.7,sr);
+  const tk=await render((c,o)=>vTak(c,o,0,{f:tf,q:tq}),.16,sr),ka=await render((c,o)=>vKa(c,o,0,{f:kf}),.12,sr);
+  if(my!==k6)return;
+  drawWave('w6',[{d:raw.d,sr,color:COL.grey,lw:1},{d:bp.d,sr,color:COL.b,lw:1.5}],.1,.13,{ymax:1});
+  drawWave('t6',[{d:tk.d,sr,color:COL.a,lw:1.5}],0,.15,{ymax:1});
+  drawWave('k6',[{d:ka.d,sr,color:COL.c,lw:1.5}],0,.1,{ymax:.5});
+  drawSpec('sp6',[{...spectrum(raw.d,sr,2048,3000,12),color:COL.grey},{...spectrum(bp.d,sr,2048,3000,12),color:COL.b},{...spectrum(hp.d,sr,2048,3000,12),color:COL.c}],12000,{lo:-90});
+  setTex('m6',['n[i]\\sim\\mathcal U(-1,1)\\ \\text{i.i.d.}\\quad\\Rightarrow\\quad \\sigma^2=\\tfrac13,\\qquad S_n(f)=\\frac{\\sigma^2}{f_s/2}\\ \\ \\text{(flat: “white”)}','S_y(f)=|H(f)|^2\\,S_n(f)\\qquad\\text{(a filter reshapes the power spectral density)}',
+    '|H_\\text{BP}(f)|=\\frac{x/Q}{\\sqrt{(1-x^2)^2+(x/Q)^2}},\\ x=\\frac{f}{'+tf+'},\\ Q='+tq+'\\qquad |H_\\text{HP}(f)|=\\frac{x^2}{\\sqrt{(1-x^2)^2+(x/Q)^2}},\\ x=\\frac{f}{'+kf+'},\\ Q=10^{1/20}\\approx1.12',
+    'g(t)=0.9\\,(0.001/0.9)^{t/0.08\\text{ s}}\\ \\text{(Tak)},\\qquad 0.35\\,(0.001/0.35)^{t/0.05\\text{ s}}\\ \\text{(Ka)}','§A single FFT of noise is itself random: each bin fluctuates by about ±5.6 dB no matter how long the block. Averaging $K$ windowed blocks (Welch\'s method) reduces the scatter by about $\\sqrt K$. That is why the curves above use 12 averages. A real tombak has resonances of its own; this is a simple imitation built from three blocks: noise, a filter, a fade.']);}
+/* ================= Section 10: beat clock ================= */
+const GS={r68:{steps:12,beats:2,pat:{dom:[0,6],tak:[3,9],ka:[2,4,8,10]}},p44:{steps:16,beats:4,pat:{dom:[0,6,10],tak:[4,12],ka:[2,8,14]}}};
+let gPlay=false,gStep=0,gNext=0,gTimer=null;
+const gsty=()=>GS[$('gs').value],gdur=()=>60/$('gb').value/(gsty().steps/gsty().beats);
+function update7(){const S=gsty(),d=gdur();$('gbv').textContent=$('gb').value;
+  const {g,w,h}=prep('g7'),pw=w-12;g.font='11px system-ui';
+  [['dom',COL.a],['tak',COL.b],['ka',COL.c]].forEach(([k,c],r)=>{g.fillStyle=COL.txt;g.fillText(k,0,26+r*30);for(let i=0;i<S.steps;i++){const on=S.pat[k].includes(i),x=34+i*(pw-30)/S.steps;g.fillStyle=on?c:'#ffffff14';g.fillRect(x,12+r*30,(pw-30)/S.steps-3,22);if(i===gStep%S.steps&&gPlay){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x,12+r*30,(pw-30)/S.steps-3,22)}}});
+  for(let i=0;i<S.steps;i++){g.fillStyle=COL.txt;g.fillText(i%(S.steps/S.beats)===0?'●':'·',34+i*(pw-30)/S.steps+4,h-8)}
+  const lines=['\\Delta=\\frac{60}{\\text{speed}\\cdot s}=\\frac{60}{'+$('gb').value+'\\cdot'+(S.steps/S.beats)+'}='+(d*1000).toFixed(1)+'\\ \\text{ms},\\qquad t_k=t_0+k\\Delta,\\qquad\\text{one bar}='+S.steps+'\\Delta='+(S.steps*d*1000).toFixed(0)+'\\ \\text{ms}'];
+  ['dom','tak','ka'].forEach(k=>lines.push('\\text{'+k+': steps }'+S.pat[k].join(',\\,')+'\\ \\to\\ '+S.pat[k].map(i=>(i*d*1000).toFixed(0)).join(',\\,')+'\\ \\text{ms}'));
+  lines.push('§A timer fires every 25 ms and schedules every step due within the next 150 ms on the audio clock. The audio clock counts samples ('+(ctx?'this device: '+ctx.sampleRate+' Hz':'44,100 or 48,000 per second')+'), so it is accurate to a fraction of a millisecond. A late timer never causes a late beat: it only needs to wake up before the 150 ms lookahead runs out. Audio is processed in blocks of 128 samples (about 2.7 ms at 48 kHz), but a start time scheduled this way is still honoured to the exact sample inside a block.');
+  setTex('m7',lines)}
+function gSched(){const S=gsty();while(gNext<ctx.currentTime+.15){const s=gStep%S.steps,t=gNext;
+  if(S.pat.dom.includes(s))vDom(ctx,master,t);if(S.pat.tak.includes(s))vTak(ctx,master,t,{f:2800,q:1});if(S.pat.ka.includes(s))vKa(ctx,master,t,{f:5500});
+  gNext+=gdur();gStep++}}
+$('p7').onclick=()=>{init();if(gPlay){gPlay=false;clearInterval(gTimer);$('p7').textContent='▶ Start beat';update7();return}gPlay=true;gStep=0;gNext=ctx.currentTime+.08;gTimer=setInterval(()=>{gSched();update7()},25);$('p7').textContent='■ Stop'};
+['gs','gb'].forEach(i=>$(i).oninput=()=>{gStep=0;update7()});
+/* ================= wiring ================= */
+function updateAll(){update1();update2();update3();update4();update8()}
+NOTES.forEach(([n,m])=>{const b=document.createElement('button');b.className='alt'+(m===curN?' on':'');b.textContent=n;b.dataset.m=m;b.onclick=()=>{curN=m;document.querySelectorAll('#notes button').forEach(x=>x.classList.toggle('on',+x.dataset.m===m));init();vTone(ctx,master,now(),{f:curF(),dur:.9,type:WT(),vol:.4,lp:3000});updateAll()};$('notes').appendChild(b)});
+$('kor').onchange=updateAll;$('wt').onchange=update1;
+$('p1').onclick=()=>{init();vTone(ctx,master,now(),{f:curF(),dur:1.5,type:WT(),vol:.4,lp:6000})};
+function seq(k){init();const t=now();[62,64,65].forEach((n,i)=>vTone(ctx,master,t+i*.6,{f:noteF(n,k),dur:.7,type:'triangle',vol:.45,lp:3000}))}
+$('c1').onclick=()=>seq(false);$('c2').onclick=()=>seq(true);
+['at','de'].forEach(i=>$(i).oninput=update2);
+$('p2').onclick=()=>{init();vTone(ctx,master,now(),{f:curF(),dur:$('de').value/1000,type:'triangle',vol:.5,a:$('at').value/1000,lp:20000})};
+$('hn').oninput=update4;
+$('p4').onclick=()=>{init();const t=now(),f=curF(),K=+$('hn').value,g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.4);g.connect(master);
+  for(let k=0;k<K;k++){if(hnum(k)*f>18000)break;const o=ctx.createOscillator(),gg=ctx.createGain();o.type='sine';o.frequency.value=hnum(k)*f;gg.gain.value=coef(k)/(HW()==='triangle'?.81:1.5);o.connect(gg);gg.connect(g);o.start(t);o.stop(t+1.5)}};
+$('p4b').onclick=()=>{init();vTone(ctx,master,now(),{f:curF(),dur:1.4,type:HW(),vol:.5})};
+$('hw').onchange=update4;
+['d0','d1','ds','dd'].forEach(i=>$(i).oninput=update5);
+$('p5').onclick=()=>{init();vDom(ctx,master,now(),dp())};
+['tf','tq','kf'].forEach(i=>$(i).oninput=update6);
+$('p6').onclick=()=>{init();vTak(ctx,master,now(),{f:+$('tf').value,q:+$('tq').value})};
+$('p6b').onclick=()=>{init();vKa(ctx,master,now(),{f:+$('kf').value})};
+$('p6c').onclick=()=>{init();const t=now();for(let i=0;i<4;i++){const tt=t+i*.25;(i%2?vKa:vTak)(ctx,master,tt,i%2?{f:+$('kf').value}:{f:+$('tf').value,q:+$('tq').value})}};
+function staticMath(){
+  setTex('g4',['\\max_t S_K(t)\\ \\longrightarrow\\ \\frac{2}{\\pi}\\int_0^{\\pi}\\frac{\\sin u}{u}\\,du\\approx1.179\\qquad(K\\to\\infty,\\ \\text{square wave of height }\\pm1)','§Gibbs phenomenon: when the target jumps (the square), the partial sums overshoot next to each jump by about 9% of the jump, whatever $K$ is. More terms make the ripple narrower, not lower. When the target has corners but no jumps (the triangle), the coefficients fall like $1/n^2$, the sum converges uniformly and there is no overshoot. Set 15 sine waves and switch the target to compare.']);
+  setTex('intro',['x[n]=x(nT_s),\\qquad T_s=\\frac1{f_s},\\qquad f_s=44{,}100\\ \\text{or}\\ 48{,}000\\ \\text{Hz}','§Everything you hear from this page is a stream of numbers $x[n]$, produced by arithmetic and sent to a digital-to-analog converter. There are no recordings: oscillators, envelopes, filters and noise are all difference equations or sums of sines.']);
+  setTex('fo1',['x(t)=\\sum_{n=-\\infty}^{\\infty}c_n\\,e^{j2\\pi n f t},\\qquad c_n=\\frac1T\\int_0^{T}x(t)\\,e^{-j2\\pi n f t}\\,dt,\\qquad T=\\frac1f','x(t)=\\frac{a_0}{2}+\\sum_{n=1}^{\\infty}\\big(a_n\\cos2\\pi nft+b_n\\sin2\\pi nft\\big),\\qquad b_n=\\frac2T\\int_0^Tx(t)\\sin(2\\pi nft)\\,dt','X(f)=\\int_{-\\infty}^{\\infty}x(t)\\,e^{-j2\\pi ft}\\,dt\\qquad\\text{(Fourier transform, for signals that do not repeat)}','§Fourier (1822) showed that a repeating wave is a sum of sines at multiples of its repetition rate. The sine and cosine waves are orthogonal over one period, so each coefficient is found by correlating the signal with that sine, which is the integral above. For the triangle it gives $b_n=\\dfrac{8}{\\pi^2n^2}\\sin\\dfrac{n\\pi}{2}$, nonzero only for odd $n$ and alternating in sign. The square and sawtooth give $1/n$. The spectrum plots on this page are computed with the FFT, a fast algorithm for the discrete version of this integral.']);
+  setTex('lk_def',['X[k]=\\sum_{n=0}^{N-1}x[n]\\,e^{-j2\\pi kn/N},\\quad k=0,\\dots,N-1\\qquad f_k=k\\,\\frac{f_s}{N}\\qquad\\Delta f=\\frac{f_s}{N}','X_w[k]=\\sum_{n=0}^{N-1}x[n]\\,w[n]\\,e^{-j2\\pi kn/N}\\ \\Longleftrightarrow\\ X_w=\\tfrac1N\\,X\\circledast W\\qquad\\text{(windowing = circular convolution of spectra)}','§Each bin $k$ correlates the block with a complex exponential that fits exactly $k$ cycles in $N$ samples. A tone with a whole number of cycles in the block lands in exactly one bin and is orthogonal to all the others. Any other tone does not fit, so it correlates a little with every bin: that is leakage. A window $w[n]$ tapers the block toward zero at both ends so the seam is gentle, at the cost of a wider main lobe.']);
+  setTex('lk_tbl',['\\begin{array}{l|c|c|c}\\text{window}&\\text{main lobe (null-to-null)}&\\text{peak side lobe}&\\text{side-lobe roll-off}\\\\\\hline\\text{rectangular}&2\\text{ bins}&-13\\text{ dB}&-6\\text{ dB/oct}\\\\\\text{Hann}\\ \\tfrac12(1-\\cos\\tfrac{2\\pi n}{N-1})&4\\text{ bins}&-31\\text{ dB}&-18\\text{ dB/oct}\\\\\\text{Hamming}\\ 0.54-0.46\\cos\\tfrac{2\\pi n}{N-1}&4\\text{ bins}&-43\\text{ dB}&-6\\text{ dB/oct}\\\\\\text{Blackman}\\ 0.42-0.5\\cos\\tfrac{2\\pi n}{N-1}+0.08\\cos\\tfrac{4\\pi n}{N-1}&6\\text{ bins}&-58\\text{ dB}&-18\\text{ dB/oct}\\end{array}']);
+  setTex('fi_def',['y[n]=(h*x)[n]=\\sum_{k=-\\infty}^{\\infty}h[k]\\,x[n-k]\\qquad\\Longleftrightarrow\\qquad Y(e^{j\\omega})=H(e^{j\\omega})\\,X(e^{j\\omega}),\\quad \\omega=\\frac{2\\pi f}{f_s}','H(z)=\\sum_k h[k]z^{-k},\\qquad H(e^{j\\omega})=H(z)\\big|_{z=e^{j\\omega}}\\ \\ \\text{(the frequency response is the z-transform on the unit circle)}','§FIR filters have a finite $h[k]$ and no feedback. IIR filters feed past outputs back, so one short recurrence produces an infinite impulse response, at the price of possible instability and nonlinear phase.'])}
+/* boot */
+function boot(){staticMath();renderInline();updateAll();update2s();update3a();updateSweeps();updateSaw();update4s();update5b();update5();update6();update7();liveLoop()}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{updateAll();update2s();update3a();updateSweeps();updateSaw();update4s();update5b();update5();update6();update7()},150)});
+addEventListener('load',()=>{boot();if(!window.katex)setTimeout(()=>{if(window.katex){staticMath();renderInline();updateAll();update2s();update3a();update4s();update5b();update5();update6();update7()}},2500)});
+</script>
+</body>
+</html>

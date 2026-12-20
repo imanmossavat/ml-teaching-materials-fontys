@@ -13,7 +13,12 @@ The goal is to provide students with a **central and easy-to-access place** for 
 📁 orientation_startsemester/  → Material used for orientation sessions semester 1
 📁 ML Studio/                  → ML Studio notebooks and materials
 📁 stats/                      → Statistics and probability labs
+📁 AP/DSP/                     → Digital signal processing
 ```
+
+## Interactive pages
+
+- [DSP Lab: signal processing from a keyboard app](https://imanmossavat.github.io/ml-teaching-materials-fontys/AP/DSP/keyboard-lab/): sampling, aliasing, Fourier series, the DFT, filters and spectrograms, all live and audible.
 
 ## How to Use
 
