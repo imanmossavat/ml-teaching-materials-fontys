@@ -18,7 +18,7 @@ The goal is to provide students with a **central and easy-to-access place** for 
 
 ## Interactive pages
 
-- [DSP Lab: signal processing from a keyboard app](https://imanmossavat.github.io/ml-teaching-materials-fontys/AP/DSP/keyboard-lab/): sampling, aliasing, Fourier series, the DFT, filters and spectrograms, all live and audible.
+- [DSP Lab: signal processing from a keyboard app](https://imanmossavat.github.io/ml-teaching-materials-fontys/AP/DSP/keyboard-lab/): harmonics, phase, convolution, sampling, aliasing, filters and spectrograms, all live and audible.
 
 ## How to Use
 

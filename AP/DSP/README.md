@@ -4,19 +4,20 @@
 
 **Open it in your browser:** <https://imanmossavat.github.io/ml-teaching-materials-fontys/AP/DSP/keyboard-lab/>
 
-An interactive page with ten sections. Every plot is computed live, and every idea can be heard (use headphones or speakers).
+An interactive page with eleven sections. Each one starts with something to hear and try, then explains what you saw in plain words; the maths is folded underneath.
 
-1. Pitch, harmonics and the Fourier series
-2. Additive synthesis and the Gibbs phenomenon
-3. Sampling and the Nyquist theorem
-4. Aliasing
-5. The DFT, spectral leakage and windows
-6. Envelopes are windows
-7. Digital filters: FIR and IIR
-8. Chirps and the spectrogram
-9. Noise and power spectra
-10. Sample-accurate timing
+1. Pitch and harmonics
+2. Phase
+3. Building waves from sines (Gibbs overshoot)
+4. Convolution
+5. Sampling and rebuilding the wave
+6. Aliasing
+7. How a computer measures a spectrum
+8. Envelopes
+9. Filters: sine in, sine out
+10. A drum hit and the spectrogram
+11. Next step: Euler's formula, two videos and a to-do list
 
-Assumed background: complex numbers, integrals and sums, and some exposure to linear systems. No DSP needed.
+The experiments need no background. The maths uses sines, cosines, sums and integrals; complex numbers only appear in the last section.
 
 The page is a single file, [keyboard-lab/index.html](keyboard-lab/index.html). You can also download it and open it locally; it needs an internet connection only to load the maths fonts.
